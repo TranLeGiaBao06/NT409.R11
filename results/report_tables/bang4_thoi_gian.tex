@@ -1,0 +1,15 @@
+\begin{table}[ht]
+  \centering
+  \caption{Thời gian chạy trung bình (giây) trên một mặt bằng. QAOA gồm 5 khởi tạo, mô phỏng statevector trên máy cổ điển.}
+  \label{tab:runtime}
+  \begin{tabular}{ccccc}
+    \toprule
+    $N$ & Greedy & SA & QAOA $p=1$ & QAOA $p=3$ \\
+    \midrule
+    6 & 0,0001 & 0,0225 & 0,2805 & 0,7551 \\
+    8 & 0,0001 & 0,0273 & 0,4208 & 1,0285 \\
+    10 & 0,0001 & 0,0188 & 0,3634 & 0,7373 \\
+    12 & 0,0001 & 0,0182 & 0,4359 & 1,0908 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,40 @@
+{
+ "convergence": {
+  "cobyla_exact": {
+   "final_mean": 0.6168202860132127,
+   "final_std": 0.17553662124468375,
+   "nfev": 200,
+   "evals_to_G_below_0p8": 9,
+   "evals_to_G_below_0p7": 32
+  },
+  "spsa_exact": {
+   "final_mean": 0.596744444042297,
+   "final_std": 0.15224425390408783,
+   "nfev": 210,
+   "evals_to_G_below_0p8": 11,
+   "evals_to_G_below_0p7": 33
+  },
+  "cobyla_shots": {
+   "final_mean": 0.7087222495407111,
+   "final_std": 0.15116917406055816,
+   "nfev": 51,
+   "evals_to_G_below_0p8": 9,
+   "evals_to_G_below_0p7": null
+  },
+  "spsa_shots": {
+   "final_mean": 0.6143172294848123,
+   "final_std": 0.16172739362018196,
+   "nfev": 210,
+   "evals_to_G_below_0p8": 13,
+   "evals_to_G_below_0p7": 28
+  }
+ },
+ "example": {
+  "qaoa_cost": 8.454248571886843,
+  "opt_cost": 8.454248571886843,
+  "match": true
+ },
+ "alpha": 3.0,
+ "shadow_db": 0.0,
+ "n_inst": 20
+}

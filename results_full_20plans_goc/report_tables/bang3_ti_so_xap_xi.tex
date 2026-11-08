@@ -1,0 +1,15 @@
+\begin{table}[ht]
+  \centering
+  \caption{Tỉ số xấp xỉ Cut/Cut$^*$ của nghiệm cuối, trung bình trên 20 mặt bằng. Với $N \le 12$, 2048 mẫu ngẫu nhiên đã đạt gần 1 nên cột 2048 mẫu không phân biệt được các thuật toán.}
+  \label{tab:ratio}
+  \begin{tabular}{cccccc}
+    \toprule
+    $N$ & Ngẫu nhiên (TB) & Ngẫu nhiên (2048) & Greedy & SA & QAOA $p=3$ (2048) \\
+    \midrule
+    6 & 0,566 & 1,000 & 0,987 & 1,000 & 1,000 \\
+    8 & 0,578 & 1,000 & 0,988 & 0,992 & 1,000 \\
+    10 & 0,593 & 1,000 & 0,988 & 0,995 & 1,000 \\
+    12 & 0,596 & 0,999 & 0,990 & 0,991 & 0,998 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

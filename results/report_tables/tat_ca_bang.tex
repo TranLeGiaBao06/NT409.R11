@@ -1,0 +1,63 @@
+\begin{table}[ht]
+  \centering
+  \caption{Gap chuẩn hóa $G$ của $\langle H_C\rangle$ (0 = tối ưu, 1 = ngang gán ngẫu nhiên), COBYLA, không nhiễu, trung bình $\pm$ độ lệch chuẩn trên 20 mặt bằng.}
+  \label{tab:gap}
+  \begin{tabular}{cccc}
+    \toprule
+    $N$ & $p=1$ & $p=2$ & $p=3$ \\
+    \midrule
+    6 & 0,29 $\pm$ 0,14 & 0,21 $\pm$ 0,13 & 0,18 $\pm$ 0,10 \\
+    8 & 0,39 $\pm$ 0,21 & 0,30 $\pm$ 0,16 & 0,34 $\pm$ 0,16 \\
+    10 & 0,47 $\pm$ 0,17 & 0,51 $\pm$ 0,13 & 0,44 $\pm$ 0,17 \\
+    12 & 0,54 $\pm$ 0,20 & 0,53 $\pm$ 0,21 & 0,51 $\pm$ 0,19 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Xác suất đo trúng nghiệm tối ưu của QAOA so với lấy mẫu đều ($2/2^N$), trung bình trên 20 mặt bằng.}
+  \label{tab:popt}
+  \begin{tabular}{cccccc}
+    \toprule
+    $N$ & Lấy mẫu đều & $p=1$ & $p=2$ & $p=3$ & $p=3$ / lấy mẫu đều \\
+    \midrule
+    6 & 3,12\% & 10,46\% & 13,78\% & 17,12\% & 5,5$\times$ \\
+    8 & 0,78\% & 3,44\% & 3,81\% & 4,87\% & 6,2$\times$ \\
+    10 & 0,20\% & 1,07\% & 0,82\% & 1,05\% & 5,4$\times$ \\
+    12 & 0,05\% & 0,31\% & 0,47\% & 0,30\% & 6,2$\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Tỉ số xấp xỉ Cut/Cut$^*$ của nghiệm cuối, trung bình trên 20 mặt bằng. Với $N \le 12$, 2048 mẫu ngẫu nhiên đã đạt gần 1 nên cột 2048 mẫu không phân biệt được các thuật toán.}
+  \label{tab:ratio}
+  \begin{tabular}{cccccc}
+    \toprule
+    $N$ & Ngẫu nhiên (TB) & Ngẫu nhiên (2048) & Greedy & SA & QAOA $p=3$ (2048) \\
+    \midrule
+    6 & 0,566 & 1,000 & 0,987 & 1,000 & 1,000 \\
+    8 & 0,578 & 1,000 & 0,988 & 0,992 & 1,000 \\
+    10 & 0,593 & 1,000 & 0,988 & 0,995 & 0,999 \\
+    12 & 0,596 & 0,999 & 0,990 & 0,991 & 0,999 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Thời gian chạy trung bình (giây) trên một mặt bằng. QAOA gồm 5 khởi tạo, mô phỏng statevector trên máy cổ điển.}
+  \label{tab:runtime}
+  \begin{tabular}{ccccc}
+    \toprule
+    $N$ & Greedy & SA & QAOA $p=1$ & QAOA $p=3$ \\
+    \midrule
+    6 & 0,0001 & 0,0225 & 0,2805 & 0,7551 \\
+    8 & 0,0001 & 0,0273 & 0,4208 & 1,0285 \\
+    10 & 0,0001 & 0,0188 & 0,3634 & 0,7373 \\
+    12 & 0,0001 & 0,0182 & 0,4359 & 1,0908 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,44 @@
+{
+ "convergence": {
+  "cobyla_exact": {
+   "final_mean": 0.6186572219173418,
+   "final_std": 0.1728045167927789,
+   "nfev": 200,
+   "returned_point_gap_best_of_5": 0.4356111270034509,
+   "evals_to_G_below_0p8": 9,
+   "evals_to_G_below_0p7": 29
+  },
+  "spsa_exact": {
+   "final_mean": 0.5925277680262451,
+   "final_std": 0.15600020309968937,
+   "nfev": 210,
+   "returned_point_gap_best_of_5": 0.6420192513463686,
+   "evals_to_G_below_0p8": 11,
+   "evals_to_G_below_0p7": 33
+  },
+  "cobyla_shots": {
+   "final_mean": 0.7154881008059634,
+   "final_std": 0.15374210810846964,
+   "nfev": 49,
+   "returned_point_gap_best_of_5": 0.509492214590841,
+   "evals_to_G_below_0p8": 9,
+   "evals_to_G_below_0p7": null
+  },
+  "spsa_shots": {
+   "final_mean": 0.614317229484812,
+   "final_std": 0.1617273936201821,
+   "nfev": 210,
+   "returned_point_gap_best_of_5": 0.5932319288312684,
+   "evals_to_G_below_0p8": 13,
+   "evals_to_G_below_0p7": 28
+  }
+ },
+ "example": {
+  "qaoa_cost": 8.454248571886843,
+  "opt_cost": 8.454248571886843,
+  "match": true
+ },
+ "alpha": 3.0,
+ "shadow_db": 0.0,
+ "n_inst": 20
+}

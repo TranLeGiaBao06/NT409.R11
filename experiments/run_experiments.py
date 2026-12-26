@@ -5,9 +5,12 @@ Run all experiments for the project and write figures + tables to ./results.
   Exp B  convergence COBYLA vs SPSA    N=10, p=2, exact and finite-shot (1024) objective
   Exp C  one illustrative floor plan   N=10 : AP layout, interference graph, 2-channel split
 
-Usage:  python run_experiments.py            (full:  20 instances per N)
-        python run_experiments.py --quick    (smoke test: 3 instances per N)
+Usage:  python -m experiments.run_experiments            (full:  20 instances per N)
+        python -m experiments.run_experiments --quick    (smoke test: 3 instances per N)
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sys, json, time, argparse
 from multiprocessing import Pool
 import numpy as np
@@ -17,28 +20,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-from core import *
+from qaoa.core import *
+from qaoa.instances import make_instance, ALPHA, SHADOW_DB
 
 OUT = "results"
 N_LIST = [6, 8, 10, 12]
 P_LIST = [1, 2, 3]
 SHOTS_FINAL = 2048
-ALPHA = 3.0            # indoor path-loss exponent (assumption, state it in the report)
-SHADOW_DB = 0.0        # log-normal shadowing sigma (dB); 0 = off
-BACKEND = "numpy"      # QAOA simulator: "numpy" (core.py) or "qiskit" (qaoa_qiskit.py); set by --backend
+BACKEND = "numpy"      # QAOA simulator: "numpy" (qaoa/core.py) or "qiskit" (qaoa/qaoa_qiskit.py); set by --backend
 
 
 def _set_backend(name):
     """Pool initializer: worker processes (spawn on Windows) do not inherit module globals."""
     global BACKEND
     BACKEND = name
-
-
-def make_instance(n, inst):
-    rng = np.random.default_rng(1000 * n + inst)
-    pos = make_floorplan(n, rng)
-    w = interference_weights(pos, alpha=ALPHA, shadow_sigma_db=SHADOW_DB, rng=rng)
-    return pos, w
 
 
 # ----------------------------------------------------------------------------
@@ -250,12 +245,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--backend", choices=["numpy", "qiskit"], default="numpy",
-                    help="QAOA simulator (default numpy). qiskit writes to results_qiskit/")
+                    help="QAOA simulator (default numpy). qiskit writes to results_archive/")
     args = ap.parse_args()
     _set_backend(args.backend)
     global OUT
     if args.backend != "numpy":
-        OUT = f"results_{args.backend}"       # keep the NumPy results untouched
+        OUT = f"results_archive/{args.backend}{'_quick' if args.quick else ''}"       # keep the NumPy results untouched
     n_inst = 3 if args.quick else 20
     n_inst_b = 3 if args.quick else 10
     import os; os.makedirs(OUT, exist_ok=True)

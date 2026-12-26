@@ -10,21 +10,24 @@ maxiter. "5 restarts" = the first 5 of those 20 starts, which is exactly what an
 5-restart run with the same seed would do. Noise-free numpy simulator.
 
 Writes results/exp_e_budget_raw.csv and results/exp_e_budget_table.{csv,md}.
-Usage:  python run_budget.py [--n-inst 20] [--quick]
+Usage:  python -m experiments.run_budget [--n-inst 20] [--quick]
 
 --depth-compare runs the same grid for p=1 and p=2 (results/exp_e2_depth_raw.csv) and compares them
 with the p=3 rows of exp_e_budget_raw.csv at equal budget (results/exp_e2_depth_table.{csv,md}).
 Unlike the budget comparison, p=3 vs p=1,2 is not nested by construction, so win/loss counts are
 informative here.
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import time, argparse, os
 from multiprocessing import Pool
 import numpy as np
 import pandas as pd
 
-from core import (cost_vector, brute_force, Objective, run_cobyla, qaoa_expectation,
+from qaoa.core import (cost_vector, brute_force, Objective, run_cobyla, qaoa_expectation,
                   optimality_gap)
-from run_experiments import make_instance
+from qaoa.instances import make_instance
 
 OUT = "results"
 N_LIST = [10, 12]

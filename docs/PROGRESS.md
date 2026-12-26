@@ -7,7 +7,7 @@
 ## Tóm tắt trạng thái
 
 - Đã xong: toàn bộ thí nghiệm Exp A, B, D, E, E2, F; file nguồn `results/checks.json`; notebook và bảng LaTeX chạy trên 20 mặt bằng; README cập nhật.
-- `results/` đã là bản 20 mặt bằng. Bản gốc được giữ ở `results_full_20plans_goc/`.
+- `results/` đã là bản 20 mặt bằng. Bản gốc được giữ ở `results_archive/full_20plans_goc/`.
 - Exp D đã có 20 mặt bằng cho biến thể không nhiễu và giữ góc; biến thể tối ưu lại giữ ở 5 mặt bằng.
 - Còn lại: chỉnh vài điểm trong tài liệu "Cơ sở lý thuyết" (mục 5 bên dưới); biên dịch thử bảng LaTeX.
 
@@ -33,12 +33,12 @@
 | # | Yêu cầu | Tình trạng | Sản phẩm |
 |---|---|---|---|
 | 1 | Đọc dự án, tạo venv, cài gói, chạy `--quick` | Xong | `.venv`, `requirements.txt` |
-| 2 | Mạch Qiskit, test so với `qaoa_expectation`, sai lệch < 1e-8, cờ `--backend numpy\|qiskit` | Xong, test đạt. Chưa chạy bản đầy đủ với Qiskit | `qaoa_qiskit.py`, `test_qaoa_qiskit.py` |
-| 3 | Nhiễu depolarizing (1 qubit 0,1%, 2 qubit 1%), N=8, 10, p=1..3, fig5, ghi vào summary | Xong (20 mặt bằng; tối ưu lại 5 mặt bằng) | `run_noise.py`, `results/fig5_noise.png` |
-| 4 | Exp A ở N=10, 12 với maxiter 100/300/1000 và 5/20 khởi tạo | Xong (Exp E cho p=3, Exp E2 cho p=1, 2) | `run_budget.py`, `results/exp_e*_table.md` |
-| 5 | α ∈ {2,5; 3,0; 3,7}, shadowing 0/4 dB: kết luận có đổi không | Xong, 20 mặt bằng, chỉ COBYLA | `run_sensitivity.py`, `results/fig6_sensitivity.png` |
+| 2 | Mạch Qiskit, test so với `qaoa_expectation`, sai lệch < 1e-8, cờ `--backend numpy\|qiskit` | Xong, test đạt. Chưa chạy bản đầy đủ với Qiskit | `qaoa/qaoa_qiskit.py`, `tests/test_qaoa_qiskit.py` |
+| 3 | Nhiễu depolarizing (1 qubit 0,1%, 2 qubit 1%), N=8, 10, p=1..3, fig5, ghi vào summary | Xong (20 mặt bằng; tối ưu lại 5 mặt bằng) | `experiments/run_noise.py`, `results/fig5_noise.png` |
+| 4 | Exp A ở N=10, 12 với maxiter 100/300/1000 và 5/20 khởi tạo | Xong (Exp E cho p=3, Exp E2 cho p=1, 2) | `experiments/run_budget.py`, `results/exp_e*_table.md` |
+| 5 | α ∈ {2,5; 3,0; 3,7}, shadowing 0/4 dB: kết luận có đổi không | Xong, 20 mặt bằng, chỉ COBYLA | `experiments/run_sensitivity.py`, `results/fig6_sensitivity.png` |
 | 6 | Notebook vẽ lại fig1–fig4 tiếng Việt, xuất bảng LaTeX | Xong, chạy trên 20 mặt bằng. Chưa biên dịch thử `.tex` | `report.ipynb`, `results/report_figs/`, `results/report_tables/` |
-| 7 | Quy tắc ở mục 1 | Đang áp dụng. Số tổng hợp có nguồn trong `results/checks.json` | `run_checks.py` |
+| 7 | Quy tắc ở mục 1 | Đang áp dụng. Số tổng hợp có nguồn trong `results/checks.json` | `experiments/run_checks.py` |
 | 8 | Danh sách 6 việc ưu tiên từ lần tư vấn trước | Xong cả 6 mục; bảng lý thuyết ở mục 4 đã được sửa trong tài liệu | Xem mục 5 của tài liệu này |
 
 ## 4. Kết quả
@@ -150,4 +150,4 @@ Gap tại điểm thuật toán trả về:
    - Mục 3 và 7: "chi phí của mẫu tốt nhất" nên kèm lưu ý rằng ở N ≤ 12 chỉ số này không phân biệt được thuật toán.
 2. **Chưa so được con số với Ma et al.:** Claude Code không có số liệu bài báo để đối chiếu, nên mọi so sánh với bài báo cần được kiểm tra riêng.
 3. **Chưa biên dịch thử bảng LaTeX.** `fig5` và `fig6` đang có chú thích tiếng Anh, chưa nằm trong notebook.
-4. **Backend Qiskit:** chưa chạy bản đầy đủ. Thư mục `results_qiskit/` vẫn là bản `--quick`.
+4. **Backend Qiskit:** chưa chạy bản đầy đủ. Thư mục `results_archive/qiskit_quick/` vẫn là bản `--quick`.

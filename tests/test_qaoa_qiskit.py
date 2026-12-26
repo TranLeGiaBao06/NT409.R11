@@ -1,17 +1,20 @@
 """
 Checks that the Qiskit QAOA circuit reproduces core.py's NumPy simulator.
-Run:  python test_qaoa_qiskit.py     (or: pytest test_qaoa_qiskit.py)
+Run:  python -m tests.test_qaoa_qiskit     (or: python -m pytest tests)
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
-from core import (make_floorplan, interference_weights, cost_vector, qaoa_expectation)
-from qaoa_qiskit import QiskitQAOA
+from qaoa.core import (make_floorplan, interference_graph, graph_to_weights, cost_vector, qaoa_expectation)
+from qaoa.qaoa_qiskit import QiskitQAOA
 
 TOL = 1e-8
 
 
 def _instance(n, seed):
     rng = np.random.default_rng(seed)
-    w = interference_weights(make_floorplan(n, rng), alpha=3.0)
+    w = graph_to_weights(interference_graph(make_floorplan(n, rng), alpha=3.0))
     return w, cost_vector(w), rng
 
 
@@ -40,7 +43,7 @@ def test_zero_angles_give_W_over_2():
 
 
 def test_aer_without_noise_matches_numpy():
-    from qaoa_qiskit import NoisyQAOA
+    from qaoa.qaoa_qiskit import NoisyQAOA
     w, costs, rng = _instance(6, 11)
     for p in (1, 2, 3):
         x = np.concatenate([rng.uniform(0, 1.0, p), rng.uniform(0, np.pi / 2, p)])
@@ -48,7 +51,7 @@ def test_aer_without_noise_matches_numpy():
 
 
 def test_noise_degrades_and_keeps_trace():
-    from qaoa_qiskit import NoisyQAOA
+    from qaoa.qaoa_qiskit import NoisyQAOA
     w, costs, rng = _instance(6, 11)
     p = 2
     x = np.array([0.6, 0.9, 0.5, 0.3])

@@ -1,48 +1,54 @@
 # QAOA Max-Cut cho phân bổ kênh Wi-Fi/5G (đồ án NT409)
 
 ## Chạy
+Chạy mọi lệnh từ thư mục gốc của dự án (thư mục chứa README này).
 ```
-python run_experiments.py          # đầy đủ: 20 mặt bằng mỗi N, ~2 phút trên 2 lõi
-python run_experiments.py --quick  # chạy thử 3 mặt bằng mỗi N
+python -m experiments.run_experiments          # đầy đủ: 20 mặt bằng mỗi N, ~2 phút trên 2 lõi
+python -m experiments.run_experiments --quick  # chạy thử 3 mặt bằng mỗi N
 ```
-Cần: numpy, scipy, matplotlib, pandas. Qiskit chỉ cần khi dùng `--backend qiskit`:
+Cần: numpy, scipy, matplotlib, pandas, networkx. Qiskit chỉ cần khi dùng `--backend qiskit`:
 ```
-python run_experiments.py --backend qiskit   # mạch Qiskit (qaoa_qiskit.py) + Statevector; ghi vào results_qiskit/
-python test_qaoa_qiskit.py                   # kiểm tra Qiskit khớp core.py (sai lệch < 1e-8)
+python -m experiments.run_experiments --backend qiskit   # mạch Qiskit (qaoa/qaoa_qiskit.py) + Statevector; ghi vào results_archive/qiskit/ (hoặc qiskit_quick/ nếu thêm --quick)
+python -m tests.test_qaoa_qiskit                 # kiểm tra Qiskit khớp core.py (sai lệch < 1e-8)
+python -m tests.test_graph                       # kiểm tra đồ thị networkx: trọng số, giá trị cut, max cut bằng duyệt cạn
 ```
 Backend mặc định `numpy` không cần Qiskit. Backend `qiskit` chậm hơn khoảng 14–22 lần mỗi lần đánh giá (`backend_speed` trong `results/checks.json`; số này dao động nhẹ giữa các lần đo).
 
 Các thí nghiệm bổ sung (cần chạy `run_experiments.py` trước vì chúng dùng chung `results/`):
 ```
-python run_noise.py                  # Exp D đủ 3 biến thể (Aer), 5 mặt bằng mỗi N, mất 37 phút trên máy này
-python run_noise.py --reuse-only     # Exp D: mở rộng "không nhiễu" và "giữ góc" lên 20 mặt bằng, giữ nguyên dòng tối ưu lại
-python run_noise.py --merge-only     # ghép lại dòng nhiễu vào summary.csv sau khi chạy lại run_experiments.py
-python run_budget.py                 # Exp E: p=3, ngân sách tối ưu
-python run_budget.py --depth-compare # Exp E2: p=1, 2 cùng ngân sách, so với p=3 (cần Exp E)
-python run_sensitivity.py            # Exp F: alpha và shadowing
-python run_checks.py                 # sinh results/checks.json (chạy cuối cùng, khi máy rảnh)
+python -m experiments.run_noise                  # Exp D đủ 3 biến thể (Aer), 5 mặt bằng mỗi N, mất 37 phút trên máy này
+python -m experiments.run_noise --reuse-only     # Exp D: mở rộng "không nhiễu" và "giữ góc" lên 20 mặt bằng, giữ nguyên dòng tối ưu lại
+python -m experiments.run_noise --merge-only     # ghép lại dòng nhiễu vào summary.csv sau khi chạy lại run_experiments.py
+python -m experiments.run_budget                 # Exp E: p=3, ngân sách tối ưu
+python -m experiments.run_budget --depth-compare # Exp E2: p=1, 2 cùng ngân sách, so với p=3 (cần Exp E)
+python -m experiments.run_sensitivity            # Exp F: alpha và shadowing
+python -m experiments.run_checks                 # sinh results/checks.json (chạy cuối cùng, khi máy rảnh)
 ```
 
 ## Cấu trúc
 | File | Nội dung |
 |---|---|
-| `core.py` | Mặt bằng + đồ thị nhiễu, cost vector (đường chéo của H_C), duyệt cạn, Random/Greedy/SA, mô phỏng QAOA statevector, COBYLA (SciPy), SPSA (tự viết), chỉ số đánh giá |
-| `run_experiments.py` | Exp A (chất lượng theo N, p=1..3, COBYLA và SPSA), Exp B (hội tụ COBYLA vs SPSA), vẽ hình, ghi bảng |
-| `qaoa_qiskit.py`, `test_qaoa_qiskit.py` | Mạch QAOA bằng Qiskit, mô phỏng nhiễu bằng Aer, test so với `core.py` |
-| `run_noise.py`, `run_budget.py`, `run_sensitivity.py`, `run_checks.py` | Exp D, Exp E và E2, Exp F, và file nguồn cho các số tổng hợp |
+| `qaoa/core.py` | Mặt bằng + đồ thị nhiễu (`networkx.Graph`, chuyển thành ma trận w cho bộ giải), cost vector (đường chéo của H_C), duyệt cạn, Random/Greedy/SA, mô phỏng QAOA statevector, COBYLA (SciPy), SPSA (tự viết), chỉ số đánh giá |
+| `qaoa/instances.py` | `make_graph` (đồ thị networkx theo seed), `make_instance` (cùng mặt bằng dưới dạng mảng `pos`, `w`; dùng chung cho các thí nghiệm), `ALPHA`, `SHADOW_DB` |
+| `experiments/run_experiments.py` | Exp A (chất lượng theo N, p=1..3, COBYLA và SPSA), Exp B (hội tụ COBYLA vs SPSA), vẽ hình, ghi bảng |
+| `qaoa/qaoa_qiskit.py`, `tests/` | Mạch QAOA bằng Qiskit, mô phỏng nhiễu bằng Aer, test so với `core.py`; `tests/test_graph.py` kiểm tra đồ thị networkx |
+| `experiments/`: `run_noise.py`, `run_budget.py`, `run_sensitivity.py`, `run_checks.py` | Exp D, Exp E và E2, Exp F, và file nguồn cho các số tổng hợp |
 | `report.ipynb` | Vẽ lại fig1–fig4 tiếng Việt (`results/report_figs/`), xuất bảng LaTeX (`results/report_tables/`) |
 | `results/` | `fig1…fig6`, `summary.csv`, `exp_a_raw.csv`, `exp_b_traces.json`, `extra_stats.json`, `exp_d_*`, `exp_e_*`, `exp_e2_*`, `exp_f_*`, `checks.json` |
-| `results_full_20plans_goc/` | Kết quả 20 mặt bằng gốc của bản được giao, giữ để đối chiếu. Số trong README lấy từ `results/` |
+| `docs/PROGRESS.md` | Nhật ký tiến độ |
+| `results_archive/qiskit_quick/` | Kết quả chạy thử `--quick` với backend Qiskit |
+| `results_archive/full_20plans_goc/` | Kết quả 20 mặt bằng gốc của bản được giao, giữ để đối chiếu. Số trong README lấy từ `results/` |
 
 ## Mô hình (khớp mục 2 của báo cáo)
 - N AP đặt ngẫu nhiên trong sàn 60 m × 40 m, cách nhau tối thiểu 4 m.
-- w_ij = (d_ij / 1 m)^(−α), **α = 3,0** (giả định Wi-Fi trong nhà, chỉnh ở `ALPHA`), chuẩn hóa để trung bình w = 1. Có tùy chọn shadowing (`SHADOW_DB`), đang tắt.
+- w_ij = (d_ij / 1 m)^(−α), **α = 3,0** (giả định Wi-Fi trong nhà, chỉnh ở `ALPHA` trong `qaoa/instances.py`), chuẩn hóa để trung bình w = 1. Có tùy chọn shadowing (`SHADOW_DB`), đang tắt.
+- Đồ thị nhiễu được dựng bằng networkx (`interference_graph`): đỉnh là AP (thuộc tính `pos`), mọi cặp AP là một cạnh (thuộc tính `weight` = w_ij, `distance`). Bộ giải và mô phỏng QAOA dùng ma trận w lấy từ đồ thị (`graph_to_weights`) vì nhanh hơn. Kết quả trong `results/` không đổi: ma trận lấy từ đồ thị trùng từng bit với cách tính cũ.
 - 2 nhóm kênh, 1 qubit mỗi AP. C(b) = Σ w_ij·[b_i = b_j]; H_C = Σ (w_ij/2) Z_i Z_j + W/2.
 - QAOA: |+⟩^N, U_C = exp(−iγH_C), mixer RX(2β) mọi qubit, p = 1, 2, 3.
 - Tối ưu: 5 khởi tạo ngẫu nhiên; COBYLA tối đa 100 vòng; SPSA 100 vòng (≈ 210 lần gọi hàm); sau đó 2048 mẫu.
 
 ## Backend Qiskit
-`qaoa_qiskit.py` dựng mạch H → [RZZ(γ·w_ij) mọi cạnh, RX(2β) mọi qubit] × p, AP i ↔ qubit n−1−i để khớp thứ tự bit của core.py. ⟨H_C⟩ khớp NumPy tới 2,8e-14 trên 5 mặt bằng, p=1..3 (`qiskit_vs_numpy` trong `results/checks.json`). Hai backend không trùng từng lần chạy tối ưu hóa, vì bộ tối ưu khuếch đại sai số làm tròn: với N=8, p=2, SPSA, 9/30 lần chạy có ⟨H_C⟩ cuối lệch >1e-4 giữa NumPy và Qiskit, đúng bằng tỉ lệ khi chỉ thêm nhiễu giả 1e-14 vào NumPy (`backend_divergence`). Không so từng dòng của `exp_a_raw.csv` giữa hai backend.
+`qaoa/qaoa_qiskit.py` dựng mạch H → [RZZ(γ·w_ij) mọi cạnh, RX(2β) mọi qubit] × p, AP i ↔ qubit n−1−i để khớp thứ tự bit của core.py. ⟨H_C⟩ khớp NumPy tới 2,8e-14 trên 5 mặt bằng, p=1..3 (`qiskit_vs_numpy` trong `results/checks.json`). Hai backend không trùng từng lần chạy tối ưu hóa, vì bộ tối ưu khuếch đại sai số làm tròn: với N=8, p=2, SPSA, 9/30 lần chạy có ⟨H_C⟩ cuối lệch >1e-4 giữa NumPy và Qiskit, đúng bằng tỉ lệ khi chỉ thêm nhiễu giả 1e-14 vào NumPy (`backend_divergence`). Không so từng dòng của `exp_a_raw.csv` giữa hai backend.
 
 ## Đã kiểm tra tính đúng
 - Mô phỏng khớp unitary dày (`expm`) với sai lệch ~1e-16 (N=4); chuẩn trạng thái bằng 1.

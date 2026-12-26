@@ -12,12 +12,15 @@ Writes  results/exp_d_noise_raw.csv, results/fig5_noise.png, and appends rows to
 results/summary.csv (rows tagged "[noiseless]" / "[noisy reuse]" / "[noisy re-opt]";
 re-running replaces them; re-running run_experiments.py regenerates summary.csv without them).
 
-Usage:  python run_noise.py            (5 floor plans per N, took 37 min on this machine)
-        python run_noise.py --quick    (2 floor plans per N, ~8 min)
-        python run_noise.py --n-inst K (K floor plans per N)
-        python run_noise.py --reuse-only (20 plans for [noiseless] and [noisy reuse]; re-opt rows kept at 5)
-        python run_noise.py --merge-only (no simulation: put the raw rows back into summary.csv)
+Usage:  python -m experiments.run_noise            (5 floor plans per N, took 37 min on this machine)
+        python -m experiments.run_noise --quick    (2 floor plans per N, ~8 min)
+        python -m experiments.run_noise --n-inst K (K floor plans per N)
+        python -m experiments.run_noise --reuse-only (20 plans for [noiseless] and [noisy reuse]; re-opt rows kept at 5)
+        python -m experiments.run_noise --merge-only (no simulation: put the raw rows back into summary.csv)
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import time, argparse, os, shutil
 from multiprocessing import Pool
 import numpy as np
@@ -26,10 +29,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from core import (cost_vector, brute_force, run_qaoa, run_cobyla, Objective,
+from qaoa.core import (cost_vector, brute_force, run_qaoa, run_cobyla, Objective,
                   approx_ratio, optimality_gap)
-from run_experiments import make_instance
-from qaoa_qiskit import NoisyQAOA
+from qaoa.instances import make_instance
+from qaoa.qaoa_qiskit import NoisyQAOA
 
 OUT = "results"
 N_LIST = [8, 10]
@@ -79,7 +82,7 @@ def task(args):
 
 
 def _probs_ideal(costs, n, x, p):
-    from core import qaoa_expectation
+    from qaoa.core import qaoa_expectation
     return qaoa_expectation(costs, n, x, p)[1]
 
 

@@ -5,6 +5,7 @@ Chạy mọi lệnh từ thư mục gốc của dự án (thư mục chứa READ
 ```
 python -m experiments.run_experiments          # đầy đủ: 20 mặt bằng mỗi N, ~2 phút trên 2 lõi
 python -m experiments.run_experiments --quick  # chạy thử 3 mặt bằng mỗi N
+python -m experiments.run_experiments --ratio-only  # không mô phỏng: vẽ lại fig7 và bảng ratio từ exp_a_raw.csv
 ```
 Cần: numpy, scipy, matplotlib, pandas, networkx. Qiskit chỉ cần khi dùng `--backend qiskit`:
 ```
@@ -34,7 +35,7 @@ python -m experiments.run_checks                 # sinh results/checks.json (ch�
 | `qaoa/qaoa_qiskit.py`, `tests/` | Mạch QAOA bằng Qiskit, mô phỏng nhiễu bằng Aer, test so với `core.py`; `tests/test_graph.py` kiểm tra đồ thị networkx |
 | `experiments/`: `run_noise.py`, `run_budget.py`, `run_sensitivity.py`, `run_checks.py` | Exp D, Exp E và E2, Exp F, và file nguồn cho các số tổng hợp |
 | `report.ipynb` | Vẽ lại fig1–fig4 tiếng Việt (`results/report_figs/`), xuất bảng LaTeX (`results/report_tables/`) |
-| `results/` | `fig1…fig6`, `summary.csv`, `exp_a_raw.csv`, `exp_b_traces.json`, `extra_stats.json`, `exp_d_*`, `exp_e_*`, `exp_e2_*`, `exp_f_*`, `checks.json` |
+| `results/` | `fig1…fig7`, `summary.csv`, `exp_a_raw.csv`, `exp_b_traces.json`, `extra_stats.json`, `exp_a_ratio_table.*`, `exp_d_*`, `exp_e_*`, `exp_e2_*`, `exp_f_*`, `checks.json` |
 | `docs/PROGRESS.md` | Nhật ký tiến độ |
 | `results_archive/qiskit_quick/` | Kết quả chạy thử `--quick` với backend Qiskit |
 | `results_archive/full_20plans_goc/` | Kết quả 20 mặt bằng gốc của bản được giao, giữ để đối chiếu. Số trong README lấy từ `results/` |
@@ -65,6 +66,16 @@ Gap chuẩn hóa G của ⟨H_C⟩ (0 = tối ưu, 1 = ngang gán ngẫu nhiên)
 | p=3 | 0,18 | 0,34 | 0,44 | 0,51 |
 
 Xác suất đo trúng nghiệm tối ưu cao hơn lấy mẫu đều 3,3–9,7 lần ở mọi N và p (p=3: 5,5×, 6,2×, 5,4×, 6,2× cho N=6, 8, 10, 12), nhưng giá trị tuyệt đối giảm nhanh theo N (p=3: 17,1% → 0,30%). Nguồn: `exp_a_main` trong `results/checks.json`.
+
+Approximation ratio của ⟨H_C⟩ theo p và N (`results/fig7_ratio.png`, `results/exp_a_ratio_table.md`; COBYLA, trung bình 20 mặt bằng; 1 = tối ưu, chia ngẫu nhiên ≈ 0,57–0,60):
+
+| | N=6 | N=8 | N=10 | N=12 |
+|---|---|---|---|---|
+| p=1 | 0,878 | 0,842 | 0,809 | 0,784 |
+| p=2 | 0,913 | 0,876 | 0,792 | 0,786 |
+| p=3 | 0,926 | 0,859 | 0,823 | 0,795 |
+
+Ratio giảm khi N tăng ở mọi p; tăng p chỉ cải thiện rõ ở N=6 (cùng kết luận với gap, lưu ý 3 và 6). Greedy và SA (một nghiệm cụ thể) đạt 0,987–1,000.
 
 Approximation ratio của nghiệm cuối: Greedy 0,987–0,990; Simulated Annealing 0,991–1,000; QAOA p=3 best-of-2048 0,999–1,000 (xem lưu ý 1).
 

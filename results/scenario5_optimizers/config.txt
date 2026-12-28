@@ -1,0 +1,14 @@
+N = 10
+p = 2
+floor plans = 20
+starts per floor plan = 10
+shots per circuit evaluation = [100, 1024, 4000, 'exact']
+budget = at most 200 circuit evaluations per optimisation
+COBYLA: maxiter = 200, rhobeg = 0.5
+SPSA: 95 iterations x 2 calls + 10 calibration calls, c = 0.15, alpha = 0.602, gamma = 0.101
+floor-plan seed = 1000*N + inst
+start seed = [5, N, inst, start] (same for both optimisers)
+run seed = [5, N, inst, start, shots, optimiser]
+final angles scored with the exact expectation
+alpha = 3.0, shadowing = 0.0 dB
+python = 3.12.0rc3, numpy = 2.5.4

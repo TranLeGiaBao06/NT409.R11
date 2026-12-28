@@ -6,7 +6,7 @@
 
 **Kết luận chính.** Ở quy mô 6–12 AP và trong mô phỏng không nhiễu, QAOA (p ≤ 3) **tốt hơn rõ rệt so với chia ngẫu nhiên** nhưng **kém Greedy và SA**: ⟨H_C⟩ của QAOA p=3 kém nghiệm Greedy ở 80/80 mặt bằng và kém nghiệm SA ở 79/80 mặt bằng. Tăng p cải thiện QAOA, nhưng nhiễu cổng làm mất phần lớn lợi ích đó. Chi tiết ở mục 5 và 6.
 
-## 1. Đáp ứng yêu cầu của đề
+## 1. Đối chiếu với yêu cầu đề tài
 
 | # | Yêu cầu | Thực hiện trong đồ án | Kết quả ở đâu |
 |---|---|---|---|
@@ -14,9 +14,9 @@
 | 2 | Hamiltonian cost và mixer, mạch tham số hóa với p = 1, 2, 3 | H_C = Σ (w_ij/2) Z_i Z_j + W/2; mixer Σ X_i. Mạch Qiskit H → [RZZ, RX] × p, kèm bộ mô phỏng NumPy đã đối chiếu với Qiskit | `qaoa/qaoa_qiskit.py`, `qaoa/core.py`, `tests/test_qaoa_qiskit.py` |
 | 3 | Tối ưu tham số bằng COBYLA hoặc SPSA, ghi lại toàn bộ quá trình tối ưu | Dùng cả hai: COBYLA (SciPy) cho mọi kết quả chính, SPSA (tự cài đặt) để so sánh | Kịch bản 5; quá trình từng lần chạy: `results/exp_b_traces.json`; đường hội tụ: `results/scenario5_optimizers/convergence.csv` |
 | 4 | Approximation ratio theo độ sâu p và theo kích thước đồ thị | Bảng ratio theo p × N | Kịch bản 2, 3 (`summary.csv`); hình: `results/fig7_ratio.png` |
-| 5 | So với Greedy, SA, chia ngẫu nhiên; nêu rõ QAOA có thắng không | So sánh trên từng mặt bằng | Kịch bản 1, 3, 6; mục 6 |
+| 5 | So với Greedy, SA, chia ngẫu nhiên; nêu rõ QAOA có vượt trội hay không | So sánh trên từng mặt bằng | Kịch bản 1, 3, 6; mục 6 |
 
-Thư viện: Qiskit, Qiskit Aer, networkx, SciPy, NumPy, Matplotlib, pandas. Mạch và Hamiltonian được tự cài đặt bằng Qiskit, không dùng `qiskit-optimization`.
+Thư viện sử dụng: Qiskit, Qiskit Aer, networkx, SciPy, NumPy, Matplotlib, pandas. Mạch và Hamiltonian được tự cài đặt bằng Qiskit, không dùng `qiskit-optimization`.
 
 ## 2. Cài đặt và chạy
 
@@ -43,8 +43,11 @@ python experiments/scenario4_noise.py        # KB4: ảnh hưởng của nhiễu
 python experiments/scenario5_optimizers.py   # KB5: COBYLA so với SPSA, theo số lần đo
 python experiments/scenario6_environment.py  # KB6: độ nhạy theo môi trường truyền sóng
 ```
-- Mỗi lệnh ghi vào `results/scenarioK_.../`: `config.txt` (tham số và seed), `summary.csv` (trung bình), `per_floor_plan.csv` (từng mặt bằng) và hình `.png`.
-- Chạy đầy đủ sẽ **ghi đè** kết quả đã có. Thêm `--quick` (KB2–KB6) để chạy thử ít mặt bằng vào một thư mục riêng. `--plot-only` (KB4–KB6) chỉ vẽ lại hình từ file CSV đã lưu. `--workers K` đặt số tiến trình song song (mặc định: số lõi − 1).
+- Kết quả của mỗi kịch bản được lưu trong thư mục tương ứng, từ `results/scenario1_methods/` đến `results/scenario6_environment/`, gồm: `config.txt` (tham số và seed), `summary.csv` (giá trị trung bình), `per_floor_plan.csv` (kết quả từng mặt bằng) và các hình `.png`.
+- Lần chạy đầy đủ sẽ thay thế kết quả hiện có trong thư mục đó.
+- Tùy chọn `--quick` (KB2–KB6) chạy cấu hình rút gọn với ít mặt bằng hơn và lưu vào thư mục riêng.
+- Tùy chọn `--plot-only` (KB4–KB6) vẽ lại hình từ dữ liệu đã lưu, không mô phỏng lại.
+- Tùy chọn `--workers K` quy định số tiến trình song song (mặc định bằng số lõi CPU trừ 1).
 
 **Thí nghiệm ban đầu Exp A–F** (ngân sách tối ưu nhỏ hơn, xem mục 7):
 ```
@@ -70,14 +73,14 @@ python -m experiments.run_checks                    # results/checks.json (số 
 | `report.ipynb` | Hình tiếng Việt và bảng LaTeX cho báo cáo |
 | `results/scenario*/` | Kết quả sáu kịch bản |
 | `results/` (các file còn lại) | Kết quả Exp A–F: `fig1…fig7`, `summary.csv`, `exp_*`, `checks.json` |
-| `results_archive/` | Bản lưu để đối chiếu: lần chạy 20 mặt bằng đầu tiên, và chạy thử với backend Qiskit |
+| `results_archive/` | Kết quả lưu trữ để đối chiếu: lần chạy 20 mặt bằng đầu tiên và lần kiểm tra backend Qiskit với cấu hình rút gọn |
 
 ## 4. Mô hình và phương pháp
 
 **Dữ liệu.** Dữ liệu là mô phỏng, không dùng dataset có sẵn.
 - N AP được đặt ngẫu nhiên trên sàn 60 m × 40 m, cách nhau tối thiểu 4 m.
 - Trọng số nhiễu w_ij = d_ij^(−α), với α = 3,0 (văn phòng). Trọng số được chuẩn hóa để trung bình bằng 1. Shadowing tắt, trừ ở KB6.
-- Mặt bằng thứ `inst` với N AP dùng seed `1000·N + inst`, nên chạy lại luôn ra đúng các đồ thị đó. Mọi kịch bản dùng chung các mặt bằng này.
+- Mặt bằng thứ `inst` với N AP dùng seed `1000·N + inst`, nhờ đó các đồ thị được tái tạo chính xác ở mọi lần chạy. Mọi kịch bản dùng chung các mặt bằng này.
 
 **Bài toán.**
 - Mỗi AP là một qubit; bit b_i cho biết AP i dùng kênh 0 hay kênh 1.
@@ -117,7 +120,7 @@ Hình: `results/scenario1_methods/approx_ratio.png`
 ### KB2 và KB3. Theo độ sâu p và số AP N
 Hình: `results/scenario2_depth/gap_and_popt_vs_depth.png`, `results/scenario3_size/gap_and_popt_vs_size.png`
 
-Approximation ratio của ⟨H_C⟩ (yêu cầu 4 của đề):
+Approximation ratio của ⟨H_C⟩ (yêu cầu 4):
 
 | | N=6 | N=8 | N=10 | N=12 |
 |---|---|---|---|---|
@@ -147,7 +150,7 @@ Hình: `results/scenario4_noise/noise_effect.png`
 
 **Cách làm.** Góc được tối ưu không nhiễu rồi chạy trên mạch Qiskit Aer với nhiễu depolarizing ở hai mức:
 - *kingston*: trung vị lỗi cổng của chip IBM Kingston (Heron r2). Khoảng 0,09% cho cổng 1 qubit và 0,49% cho mỗi RZZ.
-- *literature*: 0,1% cho cổng 1 qubit, 1% cho cổng 2 qubit (arXiv:2204.00738). Đây là trường hợp bi quan.
+- *literature*: 0,1% cho cổng 1 qubit, 1% cho cổng 2 qubit (arXiv:2204.00738). Mức nhiễu này cao hơn mức *kingston*, dùng để đánh giá trường hợp nhiễu lớn.
 
 Gap G:
 
@@ -161,7 +164,7 @@ Gap G:
 | 10 | 3 | 135 | 0,234 | 0,387 | 0,513 |
 
 - Mạch càng sâu thì càng nhiều cổng nên nhiễu càng làm tăng gap.
-- Với mức *literature*, p=3 trở nên kém nhất. Với mức *kingston* ở N=10, p=2 tốt nhất.
+- Với mức *literature*, p=3 cho gap lớn nhất. Với mức *kingston* ở N=10, p=2 tốt nhất.
 - Đo 4000 lần trên mạch nhiễu cho gap gần như trùng với giá trị chính xác (cột `*_shots` trong `summary.csv`).
 
 ### KB5. COBYLA so với SPSA (N = 10, p = 2)
@@ -178,7 +181,7 @@ Gap trung bình tại điểm bộ tối ưu trả về:
 | 4000 | 0,714 | 0,806 | 16 / 4 | 0,0007 |
 | Chính xác | 0,599 | 0,802 | 19 / 1 | 4e-6 |
 
-- COBYLA không kém SPSA ở mức đo nào. Khi hàm mục tiêu càng nhiễu (ít lần đo), khoảng cách giữa hai bộ tối ưu càng nhỏ.
+- Ở mọi mức số lần đo, gap trung bình của COBYLA không lớn hơn của SPSA. Chênh lệch giữa hai bộ tối ưu giảm dần khi số lần đo giảm, tức khi hàm mục tiêu nhiễu hơn.
 - Khi có nhiễu đo, COBYLA dừng sớm sau khoảng 40 lần đánh giá; SPSA dùng hết 200.
 - Gap ở đây cao hơn KB2 vì mỗi lần chạy chỉ có một khởi tạo và 200 lần đánh giá, thay vì lấy khởi tạo tốt nhất trong 20.
 
@@ -202,22 +205,22 @@ Gap G của QAOA p=3:
 | Văn phòng | 0,234 | 0,194 |
 
 - Gap của Greedy và SA ở mọi cấu hình là 0,008–0,049.
-- Thứ hạng các phương pháp không đổi theo môi trường (`qaoa_vs_classical.csv`). QAOA p=3 kém Greedy ở 120/120 trường hợp và kém SA ở 119/120.
+- Thứ hạng các phương pháp không đổi theo môi trường (`qaoa_vs_classical.csv`). Gap của QAOA p=3 lớn hơn Greedy ở 120/120 trường hợp và lớn hơn SA ở 119/120 trường hợp.
 
-## 6. QAOA có thắng các thuật toán cổ điển không?
+## 6. So sánh QAOA với các thuật toán cổ điển
 
 Số liệu: KB3, N = 6–12, 80 mặt bằng; so sánh ⟨H_C⟩ của QAOA p=3 với nghiệm của từng thuật toán.
 
 | QAOA p=3 so với | Kết quả |
 |---|---|
-| Chia ngẫu nhiên | **Thắng** 80/80 mặt bằng: ratio 0,889–0,955 so với 0,566–0,596 |
-| Greedy | **Thua** 80/80 mặt bằng |
-| Simulated Annealing | **Thua** 79/80. Trường hợp còn lại (N=8, mặt bằng 6) là do SA mắc kẹt ở nghiệm kém (gap 0,29) |
+| Chia ngẫu nhiên | Tốt hơn ở 80/80 mặt bằng (ratio 0,889–0,955 so với 0,566–0,596) |
+| Greedy | Kém hơn ở 80/80 mặt bằng |
+| Simulated Annealing | Kém hơn ở 79/80 mặt bằng. Ngoại lệ duy nhất (N = 8, mặt bằng 6) là trường hợp SA hội tụ về nghiệm cục bộ (gap 0,29) |
 
-Trả lời yêu cầu 5 của đề:
-- **QAOA vượt mức sàn chia ngẫu nhiên**, nhưng **không thắng Greedy và SA** ở quy mô này.
-- QAOA cũng chậm hơn nhiều. Ở ngân sách của Exp A, mô phỏng QAOA mất 0,3–1,1 s mỗi mặt bằng, trong khi Greedy mất khoảng 0,1 ms và SA 18–27 ms (cột `runtime_s` trong `results/summary.csv`).
-- Ở N ≤ 12, duyệt cạn vẫn khả thi. Kết quả không cho thấy lợi thế của QAOA; muốn đánh giá khả năng mở rộng cần N lớn hơn hoặc chạy trên phần cứng thật.
+Kết luận:
+- QAOA cho kết quả tốt hơn mức tham chiếu chia ngẫu nhiên, nhưng không vượt được Greedy và SA ở quy mô này.
+- Thời gian chạy của QAOA cũng lớn hơn nhiều. Ở ngân sách của Exp A, mô phỏng QAOA mất 0,3–1,1 s mỗi mặt bằng, trong khi Greedy mất khoảng 0,1 ms và SA 18–27 ms (cột `runtime_s` trong `results/summary.csv`).
+- Ở N ≤ 12, duyệt cạn vẫn khả thi. Kết quả không cho thấy lợi thế của QAOA. Việc đánh giá khả năng mở rộng cần N lớn hơn hoặc thực nghiệm trên phần cứng lượng tử thật.
 
 ## 7. Thí nghiệm ban đầu Exp A–F
 
@@ -232,13 +235,13 @@ Trả lời yêu cầu 5 của đề:
 | Exp E, E2 | Ảnh hưởng của ngân sách tối ưu (5 hoặc 20 khởi tạo; 100–1000 vòng) | `exp_e_*`, `exp_e2_*` | KB2 |
 | Exp F | Độ nhạy theo α ∈ {2,5; 3,0; 3,7} và shadowing 0/4 dB | `fig6`, `exp_f_*` | KB6 |
 
-Hai lưu ý khi đọc kết quả Exp A–F:
+Ghi chú về kết quả Exp A–F:
 - `fig7_ratio.png` vẽ từ số liệu Exp A. Bảng ratio ở mục 5 là bản ngân sách lớn (KB2, KB3).
-- `summary.csv` có cột "best of 2048 mẫu", nhưng chỉ số này **không dùng để so sánh thuật toán**. Ở N ≤ 12, 2048 lần chọn ngẫu nhiên đã gần như chắc chắn trúng nghiệm tối ưu, nên Random cũng đạt ratio ≈ 1.
+- `summary.csv` có cột "best of 2048 mẫu", nhưng chỉ số này **không dùng để so sánh thuật toán**. Ở N ≤ 12, với 2048 mẫu ngẫu nhiên thì xác suất lấy được nghiệm tối ưu đã rất cao, nên phương pháp chia ngẫu nhiên cũng đạt ratio ≈ 1.
 
 ## 8. Kiểm tra tính đúng
 
-- **Bộ mô phỏng NumPy khớp Qiskit:** ⟨H_C⟩ sai lệch tối đa 2,8e-14 (`tests/test_qaoa_qiskit.py`). Bộ mô phỏng cũng khớp phép nhân ma trận unitary đầy đủ (`expm`) ở N = 4, sai lệch cỡ 1e-16.
+- **Bộ mô phỏng NumPy khớp Qiskit:** ⟨H_C⟩ sai lệch tối đa 2,8e-14 (`tests/test_qaoa_qiskit.py`). Bộ mô phỏng cũng khớp phép nhân ma trận unitary đầy đủ (`expm`) ở N = 4, sai lệch khoảng 1e-16.
 - **Giá trị kiểm tra đã biết:** với γ = β = 0 thì ⟨H_C⟩ = W/2. Mỗi mặt bằng có đúng 2 nghiệm tối ưu, vì đổi tên hai kênh cho cùng một cách chia.
 - **Đồ thị networkx:** trọng số trùng từng bit với công thức trực tiếp. Giá trị cut do networkx tính bằng W − C (`tests/test_graph.py`).
 - **Tái lập:** mọi seed được ghi trong `config.txt` của từng kịch bản.

@@ -4,10 +4,15 @@ Run all experiments for the project and write figures + tables to ./results.
   Exp A  quality vs number of APs      N in {6,8,10,12}, p in {1,2,3}, COBYLA and SPSA (exact)
   Exp B  convergence COBYLA vs SPSA    N=10, p=2, exact and finite-shot (1024) objective
   Exp C  one illustrative floor plan   N=10 : AP layout, interference graph, 2-channel split
+  + approximation ratio of <H_C> vs depth p and vs N (fig7, exp_a_ratio_table.{csv,md}), from the Exp A rows
 
-Usage:  python run_experiments.py            (full:  20 instances per N)
-        python run_experiments.py --quick    (smoke test: 3 instances per N)
+Usage:  python -m experiments.run_experiments            (full:  20 instances per N)
+        python -m experiments.run_experiments --quick    (smoke test: 3 instances per N)
+        python -m experiments.run_experiments --ratio-only   (no simulation: fig7 + ratio table from exp_a_raw.csv)
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sys, json, time, argparse
 from multiprocessing import Pool
 import numpy as np
@@ -17,28 +22,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-from core import *
+from qaoa.core import *
+from qaoa.instances import make_instance, ALPHA, SHADOW_DB
 
 OUT = "results"
 N_LIST = [6, 8, 10, 12]
 P_LIST = [1, 2, 3]
 SHOTS_FINAL = 2048
-ALPHA = 3.0            # indoor path-loss exponent (assumption, state it in the report)
-SHADOW_DB = 0.0        # log-normal shadowing sigma (dB); 0 = off
-BACKEND = "numpy"      # QAOA simulator: "numpy" (core.py) or "qiskit" (qaoa_qiskit.py); set by --backend
+BACKEND = "numpy"      # QAOA simulator: "numpy" (qaoa/core.py) or "qiskit" (qaoa/qaoa_qiskit.py); set by --backend
 
 
 def _set_backend(name):
     """Pool initializer: worker processes (spawn on Windows) do not inherit module globals."""
     global BACKEND
     BACKEND = name
-
-
-def make_instance(n, inst):
-    rng = np.random.default_rng(1000 * n + inst)
-    pos = make_floorplan(n, rng)
-    w = interference_weights(pos, alpha=ALPHA, shadow_sigma_db=SHADOW_DB, rng=rng)
-    return pos, w
 
 
 # ----------------------------------------------------------------------------
@@ -216,6 +213,80 @@ def fig_gap_vs_p(df, path):
     fig.tight_layout(); fig.savefig(path, dpi=150); plt.close(fig)
 
 
+# approximation ratio Cut/Cut* of the expected cost <H_C>: 1 = optimal split, (W/2 cut)/Cut* = random
+RAMP_P = {1: "#84b9f3", 2: "#257de0", 3: "#0e3d7e"}                        # ordinal blue: deeper = more layers
+RAMP_N = {6: "#84b9f3", 8: "#338ced", 10: "#1b64be", 12: "#0e3d7e"}       # ordinal blue: deeper = more APs
+BASE_STYLE = {"Greedy": ("#f47230", "s", "-"), "Simulated Annealing": ("#00b894", "^", "-"),
+              "Random (mean)": ("#666666", "", "--")}
+
+
+def _ratio_stats(df, method):
+    """mean, s.e.m. and std of the ratio over floor plans, per N, for one method."""
+    g = df[df.method == method].groupby("N").ratio
+    return pd.DataFrame(dict(mean=g.mean(), sem=g.sem(), std=g.std(), plans=g.size()))
+
+
+def ratio_table(df, path_csv, path_md):
+    """Approximation ratio of <H_C> per (N, p), COBYLA and SPSA, plus the classical baselines."""
+    rows = []
+    for n in N_LIST:
+        r = dict(N=n)
+        for opt in ("COBYLA", "SPSA"):
+            for p in P_LIST:
+                s = _ratio_stats(df, f"QAOA p={p} {opt} <H>").loc[n]
+                r[f"{opt.lower()}_p{p}"], r[f"{opt.lower()}_p{p}_std"] = s["mean"], s["std"]
+        for m, key in (("Greedy", "greedy"), ("Simulated Annealing", "sa"), ("Random (mean)", "random_mean")):
+            r[key] = _ratio_stats(df, m).loc[n, "mean"]
+        r["plans"] = int(_ratio_stats(df, "QAOA p=1 COBYLA <H>").loc[n, "plans"])
+        rows.append(r)
+    t = pd.DataFrame(rows)
+    t.to_csv(path_csv, index=False)
+    f = lambda v: f"{v:.3f}"
+    lines = [f"Approximation ratio Cut/Cut* (1 = optimal). QAOA: ratio of the expected cost <H_C> of the best of 5 "
+             f"restarts, mean ± std over {t.plans.iloc[0]} floor plans. Greedy / SA: ratio of the one split they return. "
+             "Random: expected ratio of a uniformly random split.", "",
+             "| N | COBYLA p=1 | p=2 | p=3 | SPSA p=1 | p=2 | p=3 | Greedy | SA | Random |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in t.itertuples():
+        q = [f"{f(getattr(r, f'{o}_p{p}'))} ± {getattr(r, f'{o}_p{p}_std'):.2f}" for o in ("cobyla", "spsa") for p in P_LIST]
+        lines.append(f"| {r.N} | " + " | ".join(q) + f" | {f(r.greedy)} | {f(r.sa)} | {f(r.random_mean)} |")
+    open(path_md, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    return t
+
+
+def fig_ratio(df, path):
+    """(a) ratio of <H_C> vs depth p, one line per N; (b) ratio vs N, one line per p, with the baselines."""
+    fig, axs = plt.subplots(1, 2, figsize=(12.5, 4.8))
+    ax = axs[0]
+    for n in N_LIST:
+        st = pd.DataFrame({p: _ratio_stats(df, f"QAOA p={p} COBYLA <H>").loc[n] for p in P_LIST}).T
+        ax.errorbar(P_LIST, st["mean"], st["sem"], marker="o", ms=7, lw=2, capsize=3, color=RAMP_N[n], label=f"N={n}")
+        ax.annotate(f"N={n}", (P_LIST[-1], st["mean"].iloc[-1]), xytext=(10, 0), textcoords="offset points",
+                    va="center", fontsize=9, color="#191919")
+    ax.set_xticks(P_LIST); ax.set_xlim(0.8, 3.45)
+    ax.set_xlabel("QAOA depth p"); ax.set_ylabel(r"approximation ratio of $\langle H_C\rangle$  (Cut/Cut*)")
+    ax.set_title("(a) Ratio vs depth p (QAOA, COBYLA)"); ax.set_ylim(0.75, 1.01)   # lines are named at their ends
+    ax = axs[1]
+    for m, (col, mk, ls) in BASE_STYLE.items():
+        st = _ratio_stats(df, m)
+        ax.errorbar(st.index, st["mean"], st["sem"], marker=mk or None, ms=7, lw=2, ls=ls, capsize=3, color=col,
+                    label=m + (" (one split)" if m != "Random (mean)" else ""))
+    for p in P_LIST:
+        st = _ratio_stats(df, f"QAOA p={p} COBYLA <H>")
+        ax.errorbar(st.index, st["mean"], st["sem"], marker="o", ms=7, lw=2, capsize=3, color=RAMP_P[p],
+                    label=rf"QAOA p={p}, $\langle H_C\rangle$")
+    ax.set_xticks(N_LIST); ax.set_xlabel("number of APs, N"); ax.set_ylabel("approximation ratio  (Cut/Cut*)")
+    ax.set_title("(b) Ratio vs number of APs N")
+    ax.legend(fontsize=8, loc="lower left", bbox_to_anchor=(0.0, 0.16), frameon=False)
+    for ax in axs:
+        ax.axhline(1.0, color="#191919", lw=0.8)
+        ax.grid(alpha=.25); ax.spines[["top", "right"]].set_visible(False)
+    axs[1].set_ylim(0.5, 1.02)
+    fig.suptitle("Approximation ratio, noiseless, mean ± s.e.m. over floor plans "
+                 "(QAOA: expected cost of the best of 5 restarts; Greedy/SA: the split they return)", fontsize=10)
+    fig.tight_layout(); fig.savefig(path, dpi=150); plt.close(fig)
+
+
 def fig_convergence(res_b, path):
     fig, axs = plt.subplots(1, 2, figsize=(12, 4.6), sharey=True)
     stats = {}
@@ -249,15 +320,23 @@ def fig_convergence(res_b, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--ratio-only", action="store_true",
+                    help="no simulation: redraw fig7 and the ratio table from the existing exp_a_raw.csv")
     ap.add_argument("--backend", choices=["numpy", "qiskit"], default="numpy",
-                    help="QAOA simulator (default numpy). qiskit writes to results_qiskit/")
+                    help="QAOA simulator (default numpy). qiskit writes to results_archive/")
     args = ap.parse_args()
     _set_backend(args.backend)
     global OUT
     if args.backend != "numpy":
-        OUT = f"results_{args.backend}"       # keep the NumPy results untouched
+        OUT = f"results_archive/{args.backend}{'_quick' if args.quick else ''}"       # keep the NumPy results untouched
     n_inst = 3 if args.quick else 20
     n_inst_b = 3 if args.quick else 10
+    if args.ratio_only:
+        df = pd.read_csv(f"{OUT}/exp_a_raw.csv")
+        t = ratio_table(df, f"{OUT}/exp_a_ratio_table.csv", f"{OUT}/exp_a_ratio_table.md")
+        fig_ratio(df, f"{OUT}/fig7_ratio.png")
+        print(t.round(3).to_string(index=False))
+        return
     import os; os.makedirs(OUT, exist_ok=True)
     t0 = time.perf_counter()
     print(f"backend: {args.backend}  ->  {OUT}/", flush=True)
@@ -285,6 +364,8 @@ def main():
 
     fig_quality(df, f"{OUT}/fig2_quality_vs_N.png")
     fig_gap_vs_p(df, f"{OUT}/fig3_gap_vs_p.png")
+    ratio_table(df, f"{OUT}/exp_a_ratio_table.csv", f"{OUT}/exp_a_ratio_table.md")
+    fig_ratio(df, f"{OUT}/fig7_ratio.png")
     conv = fig_convergence(res_b, f"{OUT}/fig4_convergence.png")
     ex = fig_floorplan(f"{OUT}/fig1_floorplan_graph_split.png")
     json.dump(dict(convergence=conv, example=ex, alpha=ALPHA, shadow_db=SHADOW_DB, n_inst=n_inst),

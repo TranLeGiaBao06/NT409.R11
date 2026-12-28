@@ -16,8 +16,11 @@ Questions answered by the tables:
   2. Effect of depth p: gap G of <H_C> at p=1,2,3 and the paired change p=1 -> 3.
 
 Writes results/exp_f_sensitivity_raw.csv, exp_f_sensitivity_*.csv/.md, fig6_sensitivity.png
-Usage:  python run_sensitivity.py [--n-inst 20] [--quick]
+Usage:  python -m experiments.run_sensitivity [--n-inst 20] [--quick]
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import time, argparse, os
 from multiprocessing import Pool
 import numpy as np
@@ -26,7 +29,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from core import (make_floorplan, interference_weights, cost_vector, brute_force, random_sampling,
+from qaoa.core import (make_floorplan, interference_graph, graph_to_weights, cost_vector, brute_force, random_sampling,
                   greedy, simulated_annealing, run_qaoa, approx_ratio, optimality_gap)
 
 OUT = "results"
@@ -42,7 +45,7 @@ def task(args):
     alpha, shadow, n, inst = args
     rng = np.random.default_rng(1000 * n + inst)                 # same seed/positions as Exp A
     pos = make_floorplan(n, rng)
-    w = interference_weights(pos, alpha=alpha, shadow_sigma_db=shadow, rng=rng)
+    w = graph_to_weights(interference_graph(pos, alpha=alpha, shadow_sigma_db=shadow, rng=rng))
     rng = np.random.default_rng(777 * n + inst)
     costs = cost_vector(w)
     W = w[np.triu_indices(n, 1)].sum()

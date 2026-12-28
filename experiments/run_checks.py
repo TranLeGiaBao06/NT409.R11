@@ -14,18 +14,21 @@ Writes results/checks.json.
   exp_a_main           main table, P(optimum)/uniform, ratio and runtime ranges from results/summary.csv
   exp_f_derived        counts and ranges from the results/exp_f_sensitivity_*.csv tables
 
-Usage: python run_checks.py     (run on an otherwise idle machine: it measures time)
-       python run_checks.py exp_d_derived exp_e2_p2_vs_p1    (recompute only these, keep the rest)
+Usage: python -m experiments.run_checks     (run on an otherwise idle machine: it measures time)
+       python -m experiments.run_checks exp_d_derived exp_e2_p2_vs_p1    (recompute only these, keep the rest)
 """
+import os, sys
+if not __package__:   # run as a file (e.g. VS Code Run button): make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import json, sys, time
 import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
 
-from core import (make_floorplan, interference_weights, cost_vector, brute_force, qaoa_expectation,
+from qaoa.core import (make_floorplan, interference_graph, graph_to_weights, cost_vector, brute_force, qaoa_expectation,
                   make_evaluator, Objective, run_cobyla, run_spsa, optimality_gap)
-from qaoa_qiskit import QiskitQAOA
-from run_experiments import make_instance
+from qaoa.qaoa_qiskit import QiskitQAOA
+from qaoa.instances import make_instance
 
 OUT = "results/checks.json"
 
@@ -44,7 +47,7 @@ def qiskit_vs_numpy():
     worst_e, worst_p = 0.0, 0.0
     for seed, n in enumerate([4, 5, 6, 7, 8]):
         rng = np.random.default_rng(100 + seed)
-        w = interference_weights(make_floorplan(n, rng), alpha=3.0)
+        w = graph_to_weights(interference_graph(make_floorplan(n, rng), alpha=3.0))
         costs = cost_vector(w)
         for p in (1, 2, 3):
             q = QiskitQAOA(w, p)

@@ -1,0 +1,7 @@
+environment,alpha,sigma_db,floor_plans,qaoa_p3_worse_than_greedy,qaoa_p3_worse_than_sa,strongest_pair_share
+Commercial,2.2,0.0,20,20,20,0.20470597334156646
+Residential,2.8,0.0,20,20,20,0.28053038019884974
+Office,3.0,0.0,20,20,20,0.3053484293246379
+Commercial,2.2,10.0,20,20,20,0.4565912015294165
+Residential,2.8,8.0,20,20,19,0.46001114873002535
+Office,3.0,10.0,20,20,20,0.5141980891193132

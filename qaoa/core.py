@@ -2,7 +2,7 @@
 Core library: QAOA Max-Cut for 2-channel Wi-Fi/5G channel allocation.
 
 Contents
-  1. Floor plan + interference graph   (path-loss model)
+  1. Floor plan + interference graph   (path-loss model, built as a networkx.Graph)
   2. Cost vector over all 2^N configs  (diagonal of the Cost Hamiltonian)
   3. Exact brute force (ground truth)
   4. Classical baselines: Random Sampling, Greedy, Simulated Annealing
@@ -18,6 +18,7 @@ Conventions
   - Weights are scaled so that mean(w_ij) = 1, so QAOA angles have a stable scale.
 """
 import time
+import networkx as nx
 import numpy as np
 from scipy.optimize import minimize
 
@@ -56,6 +57,39 @@ def interference_weights(pos, alpha=3.0, d0=1.0, shadow_sigma_db=0.0, rng=None):
     w = w + w.T
     w /= w[iu].mean()
     return w
+
+
+def interference_graph(pos, alpha=3.0, d0=1.0, shadow_sigma_db=0.0, rng=None):
+    """
+    The interference graph as a networkx.Graph:
+      node i      = AP i, attribute "pos" = (x, y) in metres
+      edge (i, j) = every pair of APs (complete graph: every pair interferes, however weakly),
+                    attribute "weight" = w_ij from interference_weights, "distance" = d_ij in metres
+    """
+    w = interference_weights(pos, alpha=alpha, d0=d0, shadow_sigma_db=shadow_sigma_db, rng=rng)
+    G = nx.Graph()
+    for i, (x, y) in enumerate(pos):
+        G.add_node(i, pos=(float(x), float(y)))
+    for i, j in zip(*np.triu_indices(len(pos), 1)):
+        G.add_edge(int(i), int(j), weight=float(w[i, j]), distance=float(np.hypot(*(pos[i] - pos[j]))))
+    return G
+
+
+def graph_to_weights(G):
+    """Weight matrix w of the graph (symmetric, zero diagonal, row/column i = node i).
+    The solvers and the QAOA simulator work on this matrix: it is much faster than the graph object."""
+    return nx.to_numpy_array(G, nodelist=list(range(G.number_of_nodes())), weight="weight")
+
+
+def graph_positions(G):
+    """(n, 2) array of the node positions in metres, row i = node i."""
+    return np.array([G.nodes[i]["pos"] for i in range(G.number_of_nodes())])
+
+
+def cut_value(G, bits):
+    """Weight of the cut between channel 0 and channel 1, computed by networkx.
+    Equals W - C(bits): every pair on different channels is cut, every pair on the same channel is not."""
+    return nx.cut_size(G, [i for i, b in enumerate(bits) if b == 0], weight="weight")
 
 
 # ----------------------------------------------------------------------------
@@ -240,7 +274,7 @@ def make_evaluator(w, costs, p, backend="numpy"):
     if backend == "numpy":
         return lambda x: qaoa_expectation(costs, n, x, p)
     if backend == "qiskit":
-        from qaoa_qiskit import QiskitQAOA          # lazy: Qiskit is optional for the numpy path
+        from qaoa.qaoa_qiskit import QiskitQAOA          # lazy: Qiskit is optional for the numpy path
         q = QiskitQAOA(w, p)
 
         def evaluate(x):

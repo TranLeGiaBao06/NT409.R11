@@ -1,107 +1,254 @@
-# QAOA Max-Cut cho phân bổ kênh Wi-Fi/5G (đồ án NT409)
+# QAOA cho bài toán phân bổ kênh Wi-Fi/5G, so sánh với thuật toán cổ điển
 
-## Chạy
-```
-python run_experiments.py          # đầy đủ: 20 mặt bằng mỗi N, ~2 phút trên 2 lõi
-python run_experiments.py --quick  # chạy thử 3 mặt bằng mỗi N
-```
-Cần: numpy, scipy, matplotlib, pandas. Qiskit chỉ cần khi dùng `--backend qiskit`:
-```
-python run_experiments.py --backend qiskit   # mạch Qiskit (qaoa_qiskit.py) + Statevector; ghi vào results_qiskit/
-python test_qaoa_qiskit.py                   # kiểm tra Qiskit khớp core.py (sai lệch < 1e-8)
-```
-Backend mặc định `numpy` không cần Qiskit. Backend `qiskit` chậm hơn khoảng 14–22 lần mỗi lần đánh giá (`backend_speed` trong `results/checks.json`; số này dao động nhẹ giữa các lần đo).
+Đồ án môn NT409, đề tài *Project 10: QAOA for Combinatorial Optimisation with Classical Baselines*.
 
-Các thí nghiệm bổ sung (cần chạy `run_experiments.py` trước vì chúng dùng chung `results/`):
+**Bài toán.** Có N điểm truy cập (AP) trong một tòa nhà và 2 kênh tần số. Hai AP dùng chung kênh sẽ gây nhiễu cho nhau, AP càng gần thì nhiễu càng mạnh. Cần chia các AP vào 2 kênh sao cho tổng nhiễu giữa các AP chung kênh là nhỏ nhất. Bài toán này tương đương **Max-Cut có trọng số** trên đồ thị nhiễu: mỗi AP là một đỉnh, trọng số cạnh là mức nhiễu giữa hai AP. Bài toán được giải bằng QAOA rồi so sánh với Greedy, Simulated Annealing (SA) và chia ngẫu nhiên. Duyệt cạn cho nghiệm tối ưu để làm thước đo.
+
+**Kết luận chính.** Ở quy mô 6–12 AP và trong mô phỏng không nhiễu, QAOA (p ≤ 3) **tốt hơn rõ rệt so với chia ngẫu nhiên** nhưng **kém Greedy và SA**: ⟨H_C⟩ của QAOA p=3 kém nghiệm Greedy ở 80/80 mặt bằng và kém nghiệm SA ở 79/80 mặt bằng. Tăng p cải thiện QAOA, nhưng nhiễu cổng làm mất phần lớn lợi ích đó. Chi tiết ở mục 5 và 6.
+
+## 1. Đối chiếu với yêu cầu đề tài
+
+| # | Yêu cầu | Thực hiện trong đồ án | Kết quả ở đâu |
+|---|---|---|---|
+| 1 | Đồ thị nhỏ 6–12 đỉnh bằng networkx; max cut chính xác bằng duyệt cạn | Đồ thị nhiễu `networkx.Graph` với N = 6, 8, 10, 12; 20 mặt bằng ngẫu nhiên mỗi N. Duyệt cạn trên cả 2^N cách chia | `qaoa/core.py` (`interference_graph`, `brute_force`), `qaoa/instances.py`, `tests/test_graph.py` |
+| 2 | Hamiltonian cost và mixer, mạch tham số hóa với p = 1, 2, 3 | H_C = Σ (w_ij/2) Z_i Z_j + W/2; mixer Σ X_i. Mạch Qiskit H → [RZZ, RX] × p, kèm bộ mô phỏng NumPy đã đối chiếu với Qiskit | `qaoa/qaoa_qiskit.py`, `qaoa/core.py`, `tests/test_qaoa_qiskit.py` |
+| 3 | Tối ưu tham số bằng COBYLA hoặc SPSA, ghi lại toàn bộ quá trình tối ưu | Dùng cả hai: COBYLA (SciPy) cho mọi kết quả chính, SPSA (tự cài đặt) để so sánh | Kịch bản 5; quá trình từng lần chạy: `results/exp_b_traces.json`; đường hội tụ: `results/scenario5_optimizers/convergence.csv` |
+| 4 | Approximation ratio theo độ sâu p và theo kích thước đồ thị | Bảng ratio theo p × N | Kịch bản 2, 3 (`summary.csv`); hình: `results/fig7_ratio.png` |
+| 5 | So với Greedy, SA, chia ngẫu nhiên; nêu rõ QAOA có vượt trội hay không | So sánh trên từng mặt bằng | Kịch bản 1, 3, 6; mục 6 |
+
+Thư viện sử dụng: Qiskit, Qiskit Aer, networkx, SciPy, NumPy, Matplotlib, pandas. Mạch và Hamiltonian được tự cài đặt bằng Qiskit, không dùng `qiskit-optimization`.
+
+## 2. Cài đặt và chạy
+
+Kết quả trong `results/` được tạo trên Windows với Python 3.12, numpy 2.5.4, qiskit 2.6.0, qiskit-aer 0.18.0 (ghi trong `config.txt` của từng kịch bản).
+
 ```
-python run_noise.py                  # Exp D đủ 3 biến thể (Aer), 5 mặt bằng mỗi N, mất 37 phút trên máy này
-python run_noise.py --reuse-only     # Exp D: mở rộng "không nhiễu" và "giữ góc" lên 20 mặt bằng, giữ nguyên dòng tối ưu lại
-python run_noise.py --merge-only     # ghép lại dòng nhiễu vào summary.csv sau khi chạy lại run_experiments.py
-python run_budget.py                 # Exp E: p=3, ngân sách tối ưu
-python run_budget.py --depth-compare # Exp E2: p=1, 2 cùng ngân sách, so với p=3 (cần Exp E)
-python run_sensitivity.py            # Exp F: alpha và shadowing
-python run_checks.py                 # sinh results/checks.json (chạy cuối cùng, khi máy rảnh)
+pip install -r requirements.txt
 ```
 
-## Cấu trúc
-| File | Nội dung |
+Chạy mọi lệnh từ thư mục gốc của dự án (thư mục chứa README này).
+
+**Kiểm tra tính đúng** (mỗi lệnh mất dưới 1 phút):
+```
+python -m tests.test_graph          # đồ thị networkx: trọng số, giá trị cut, max cut bằng duyệt cạn
+python -m tests.test_qaoa_qiskit    # mạch Qiskit khớp bộ mô phỏng NumPy (sai lệch < 1e-8)
+```
+
+**Sáu kịch bản thí nghiệm** (kết quả chính):
+```
+python experiments/scenario1_methods.py      # KB1: so sánh các phương pháp, N = 6
+python experiments/scenario2_depth.py        # KB2: ảnh hưởng của độ sâu p, N = 10, 12
+python experiments/scenario3_size.py         # KB3: ảnh hưởng của số AP, N = 6, 8, 10, 12
+python experiments/scenario4_noise.py        # KB4: ảnh hưởng của nhiễu cổng (cần qiskit, qiskit-aer)
+python experiments/scenario5_optimizers.py   # KB5: COBYLA so với SPSA, theo số lần đo
+python experiments/scenario6_environment.py  # KB6: độ nhạy theo môi trường truyền sóng
+```
+- Kết quả của mỗi kịch bản được lưu trong thư mục tương ứng, từ `results/scenario1_methods/` đến `results/scenario6_environment/`, gồm: `config.txt` (tham số và seed), `summary.csv` (giá trị trung bình), `per_floor_plan.csv` (kết quả từng mặt bằng) và các hình `.png`.
+- Lần chạy đầy đủ sẽ thay thế kết quả hiện có trong thư mục đó.
+- Tùy chọn `--quick` (KB2–KB6) chạy cấu hình rút gọn với ít mặt bằng hơn và lưu vào thư mục riêng.
+- Tùy chọn `--plot-only` (KB4–KB6) vẽ lại hình từ dữ liệu đã lưu, không mô phỏng lại.
+- Tùy chọn `--workers K` quy định số tiến trình song song (mặc định bằng số lõi CPU trừ 1).
+
+**Thí nghiệm ban đầu Exp A–F** (ngân sách tối ưu nhỏ hơn, xem mục 7):
+```
+python -m experiments.run_experiments               # Exp A, B, C và fig1–fig4, fig7
+python -m experiments.run_experiments --ratio-only  # chỉ vẽ lại fig7 và bảng ratio từ exp_a_raw.csv
+python -m experiments.run_noise                     # Exp D (sau đó: --reuse-only, rồi --merge-only)
+python -m experiments.run_budget                    # Exp E (sau đó: --depth-compare cho Exp E2)
+python -m experiments.run_sensitivity               # Exp F
+python -m experiments.run_checks                    # results/checks.json (số tổng hợp, chạy cuối)
+```
+`report.ipynb` vẽ lại fig1–fig4 bằng tiếng Việt (`results/report_figs/`) và xuất bảng LaTeX (`results/report_tables/`).
+
+## 3. Cấu trúc thư mục
+
+| Đường dẫn | Nội dung |
 |---|---|
-| `core.py` | Mặt bằng + đồ thị nhiễu, cost vector (đường chéo của H_C), duyệt cạn, Random/Greedy/SA, mô phỏng QAOA statevector, COBYLA (SciPy), SPSA (tự viết), chỉ số đánh giá |
-| `run_experiments.py` | Exp A (chất lượng theo N, p=1..3, COBYLA và SPSA), Exp B (hội tụ COBYLA vs SPSA), vẽ hình, ghi bảng |
-| `qaoa_qiskit.py`, `test_qaoa_qiskit.py` | Mạch QAOA bằng Qiskit, mô phỏng nhiễu bằng Aer, test so với `core.py` |
-| `run_noise.py`, `run_budget.py`, `run_sensitivity.py`, `run_checks.py` | Exp D, Exp E và E2, Exp F, và file nguồn cho các số tổng hợp |
-| `report.ipynb` | Vẽ lại fig1–fig4 tiếng Việt (`results/report_figs/`), xuất bảng LaTeX (`results/report_tables/`) |
-| `results/` | `fig1…fig6`, `summary.csv`, `exp_a_raw.csv`, `exp_b_traces.json`, `extra_stats.json`, `exp_d_*`, `exp_e_*`, `exp_e2_*`, `exp_f_*`, `checks.json` |
-| `results_full_20plans_goc/` | Kết quả 20 mặt bằng gốc của bản được giao, giữ để đối chiếu. Số trong README lấy từ `results/` |
+| `qaoa/core.py` | Sinh mặt bằng, đồ thị nhiễu networkx, hàm chi phí, duyệt cạn, Random/Greedy/SA, mô phỏng QAOA, COBYLA và SPSA, các chỉ số đánh giá |
+| `qaoa/qaoa_qiskit.py` | Mạch QAOA bằng Qiskit; mô phỏng nhiễu bằng Qiskit Aer |
+| `qaoa/instances.py` | `make_graph`, `make_instance`: sinh lại đúng mặt bằng từ seed |
+| `experiments/scenario*.py` | Sáu kịch bản thí nghiệm chính |
+| `experiments/run_*.py` | Thí nghiệm ban đầu Exp A–F và file số tổng hợp |
+| `tests/` | Kiểm tra đồ thị và đối chiếu Qiskit với NumPy |
+| `report.ipynb` | Hình tiếng Việt và bảng LaTeX cho báo cáo |
+| `results/scenario*/` | Kết quả sáu kịch bản |
+| `results/` (các file còn lại) | Kết quả Exp A–F: `fig1…fig7`, `summary.csv`, `exp_*`, `checks.json` |
+| `results_archive/` | Kết quả lưu trữ để đối chiếu: lần chạy 20 mặt bằng đầu tiên và lần kiểm tra backend Qiskit với cấu hình rút gọn |
 
-## Mô hình (khớp mục 2 của báo cáo)
-- N AP đặt ngẫu nhiên trong sàn 60 m × 40 m, cách nhau tối thiểu 4 m.
-- w_ij = (d_ij / 1 m)^(−α), **α = 3,0** (giả định Wi-Fi trong nhà, chỉnh ở `ALPHA`), chuẩn hóa để trung bình w = 1. Có tùy chọn shadowing (`SHADOW_DB`), đang tắt.
-- 2 nhóm kênh, 1 qubit mỗi AP. C(b) = Σ w_ij·[b_i = b_j]; H_C = Σ (w_ij/2) Z_i Z_j + W/2.
-- QAOA: |+⟩^N, U_C = exp(−iγH_C), mixer RX(2β) mọi qubit, p = 1, 2, 3.
-- Tối ưu: 5 khởi tạo ngẫu nhiên; COBYLA tối đa 100 vòng; SPSA 100 vòng (≈ 210 lần gọi hàm); sau đó 2048 mẫu.
+## 4. Mô hình và phương pháp
 
-## Backend Qiskit
-`qaoa_qiskit.py` dựng mạch H → [RZZ(γ·w_ij) mọi cạnh, RX(2β) mọi qubit] × p, AP i ↔ qubit n−1−i để khớp thứ tự bit của core.py. ⟨H_C⟩ khớp NumPy tới 2,8e-14 trên 5 mặt bằng, p=1..3 (`qiskit_vs_numpy` trong `results/checks.json`). Hai backend không trùng từng lần chạy tối ưu hóa, vì bộ tối ưu khuếch đại sai số làm tròn: với N=8, p=2, SPSA, 9/30 lần chạy có ⟨H_C⟩ cuối lệch >1e-4 giữa NumPy và Qiskit, đúng bằng tỉ lệ khi chỉ thêm nhiễu giả 1e-14 vào NumPy (`backend_divergence`). Không so từng dòng của `exp_a_raw.csv` giữa hai backend.
+**Dữ liệu.** Dữ liệu là mô phỏng, không dùng dataset có sẵn.
+- N AP được đặt ngẫu nhiên trên sàn 60 m × 40 m, cách nhau tối thiểu 4 m.
+- Trọng số nhiễu w_ij = d_ij^(−α), với α = 3,0 (văn phòng). Trọng số được chuẩn hóa để trung bình bằng 1. Shadowing tắt, trừ ở KB6.
+- Mặt bằng thứ `inst` với N AP dùng seed `1000·N + inst`, nhờ đó các đồ thị được tái tạo chính xác ở mọi lần chạy. Mọi kịch bản dùng chung các mặt bằng này.
 
-## Đã kiểm tra tính đúng
-- Mô phỏng khớp unitary dày (`expm`) với sai lệch ~1e-16 (N=4); chuẩn trạng thái bằng 1.
-- ⟨H_C⟩ ở γ=β=0 đúng bằng W/2; cost vector đối xứng s ↔ ~s (nghiệm tối ưu luôn đúng 2 chuỗi bit).
-- Random trung bình đúng W/2.
+**Bài toán.**
+- Mỗi AP là một qubit; bit b_i cho biết AP i dùng kênh 0 hay kênh 1.
+- Chi phí C(b) = Σ_{i<j} w_ij·[b_i = b_j], tức tổng nhiễu giữa các cặp AP chung kênh. Giá trị cut = W − C, với W = Σ w_ij.
+- Hamiltonian cost H_C = Σ (w_ij/2) Z_i Z_j + W/2 có đường chéo đúng bằng C(b).
 
-## Kết quả chính (trung bình 20 mặt bằng, COBYLA, mô phỏng không nhiễu)
-Gap chuẩn hóa G của ⟨H_C⟩ (0 = tối ưu, 1 = ngang gán ngẫu nhiên):
+**QAOA.**
+- Mạch: trạng thái đầu |+⟩^N, sau đó lặp p lần cặp exp(−iγ_k H_C) (cổng RZZ trên mọi cạnh) và mixer RX(2β_k) trên mọi qubit.
+- Mạch có 2p tham số. Bộ tối ưu tìm các tham số làm ⟨H_C⟩ nhỏ nhất.
+
+**Tối ưu.**
+- KB1–KB4 và KB6: COBYLA, 20 khởi tạo ngẫu nhiên, tối đa 1000 vòng mỗi khởi tạo, dùng kỳ vọng chính xác; lấy khởi tạo tốt nhất.
+- KB5: COBYLA và SPSA với cùng ngân sách 200 lần đánh giá mạch, hàm mục tiêu ước lượng từ 100, 1024 hoặc 4000 lần đo.
+
+**Thuật toán so sánh.**
+- Duyệt cạn: nghiệm tối ưu C_min.
+- Chia ngẫu nhiên: chi phí kỳ vọng W/2.
+- Greedy: xét các AP theo tổng trọng số giảm dần, gán mỗi AP vào kênh làm tăng nhiễu ít nhất với các AP đã gán.
+- Simulated Annealing: 2000 bước, nhiệt độ giảm từ 1,0 xuống 0,01.
+
+**Chỉ số đánh giá.** Các chỉ số của QAOA tính trên ⟨H_C⟩, tức trung bình trên cả phân bố kết quả đo, trong khi Greedy và SA trả về một nghiệm cụ thể.
+- **Approximation ratio** = (W − C) / (W − C_min). Càng gần 1 càng tốt; 1 là tối ưu.
+- **Gap G** = (⟨H_C⟩ − C_min) / (W/2 − C_min). 0 là tối ưu, 1 là ngang chia ngẫu nhiên. Gap dùng chung một thang cho mọi mặt bằng.
+- **P_opt**: xác suất một lần đo ra đúng nghiệm tối ưu, so với mức đoán ngẫu nhiên 2/2^N.
+
+## 5. Kết quả sáu kịch bản
+
+Các số dưới đây là trung bình trên 20 mặt bằng, mô phỏng không nhiễu (trừ KB4).
+
+### KB1. So sánh các phương pháp, N = 6
+Hình: `results/scenario1_methods/approx_ratio.png`
+
+| Phương pháp | Random | Greedy | SA | QAOA p=1 | QAOA p=2 | QAOA p=3 | Duyệt cạn |
+|---|---|---|---|---|---|---|---|
+| Approximation ratio | 0,566 | 0,987 | 0,998 | 0,902 | 0,939 | 0,955 | 1 |
+
+### KB2 và KB3. Theo độ sâu p và số AP N
+Hình: `results/scenario2_depth/gap_and_popt_vs_depth.png`, `results/scenario3_size/gap_and_popt_vs_size.png`
+
+Approximation ratio của ⟨H_C⟩ (yêu cầu 4):
 
 | | N=6 | N=8 | N=10 | N=12 |
 |---|---|---|---|---|
-| p=1 | 0,29 | 0,39 | 0,47 | 0,54 |
-| p=2 | 0,21 | 0,30 | 0,51 | 0,53 |
-| p=3 | 0,18 | 0,34 | 0,44 | 0,51 |
+| QAOA p=1 | 0,902 | 0,877 | 0,855 | 0,854 |
+| QAOA p=2 | 0,939 | 0,914 | 0,894 | 0,885 |
+| QAOA p=3 | 0,955 | 0,940 | 0,906 | 0,889 |
+| Greedy | 0,987 | 0,988 | 0,988 | 0,990 |
+| SA | 0,998 | 0,993 | 0,997 | 0,995 |
+| Chia ngẫu nhiên | 0,566 | 0,578 | 0,593 | 0,596 |
 
-Xác suất đo trúng nghiệm tối ưu cao hơn lấy mẫu đều 3,3–9,7 lần ở mọi N và p (p=3: 5,5×, 6,2×, 5,4×, 6,2× cho N=6, 8, 10, 12), nhưng giá trị tuyệt đối giảm nhanh theo N (p=3: 17,1% → 0,30%). Nguồn: `exp_a_main` trong `results/checks.json`.
+Gap G và P_opt của QAOA p=3:
 
-Approximation ratio của nghiệm cuối: Greedy 0,987–0,990; Simulated Annealing 0,991–1,000; QAOA p=3 best-of-2048 0,999–1,000 (xem lưu ý 1).
-
-Hội tụ (N=10, p=2, 10 mặt bằng × 5 khởi tạo; nguồn: `optimizer_returned` trong `results/checks.json`). Gap tại **điểm thuật toán trả về**, trung bình mọi khởi tạo:
-
-| Hàm mục tiêu | COBYLA | SPSA | Mặt bằng COBYLA tốt hơn / SPSA tốt hơn | Wilcoxon p |
+| | N=6 | N=8 | N=10 | N=12 |
 |---|---|---|---|---|
-| Chính xác | 0,62 | 0,79 | 9 / 1 | 0,004 |
-| 1024 shot | 0,72 | 0,76 | 5 / 5 | 0,70 |
+| Gap G | 0,109 | 0,149 | 0,234 | 0,277 |
+| P_opt | 20,1% | 9,7% | 3,5% | 1,2% |
+| P_opt so với đoán ngẫu nhiên | 6,4× | 12,5× | 17,7× | 25,5× |
 
-Với hàm mục tiêu chính xác, COBYLA tốt hơn SPSA. Với 1024 shot, chưa thấy khác biệt trên 10 mặt bằng; COBYLA dừng sớm sau trung bình 40 lần gọi hàm, SPSA dùng 210. Ưu thế chịu nhiễu đo của SPSA là lập luận lý thuyết, thí nghiệm này chưa xác nhận. Xem lưu ý 4 về đường "tốt nhất đã đánh giá" trong fig4.
+- **Theo p:** tăng p cải thiện QAOA ở mọi N. Kiểm định Wilcoxon ghép cặp trên 20 mặt bằng (`results/scenario2_depth/paired_tests.csv`):
+  - p=2 tốt hơn p=1 ở 20/20 mặt bằng với N=10 (p-value 2e-6) và 18/20 với N=12 (p-value 0,001).
+  - Giữa p=3 và p=2 chưa có khác biệt có ý nghĩa: 15/5 mặt bằng (p-value 0,08) với N=10, 11/9 (p-value 1,0) với N=12.
+- **Theo N:** chất lượng của QAOA giảm khi N tăng. P_opt giảm nhanh nhưng vẫn cao hơn đoán ngẫu nhiên, và tỉ lệ này tăng theo N.
+- **Ngân sách tối ưu:** với p=3, khoảng 27–29% số lần tối ưu chạm giới hạn 1000 vòng, nên kết quả p=3 có thể còn cải thiện được.
 
-## Thí nghiệm bổ sung
-**Exp D, nhiễu depolarizing** (1 qubit 0,1%, 2 qubit 1%; N=8, 10; 20 mặt bằng; `results/fig5_noise.png`, `exp_d_derived` trong `checks.json`). Gap khi giữ nguyên góc đã tối ưu:
+### KB4. Nhiễu cổng (N = 8, 10)
+Hình: `results/scenario4_noise/noise_effect.png`
 
-| N | p | Không nhiễu | Có nhiễu | Mức tăng (ghép cặp, ± sai số chuẩn) | P(tối ưu) không nhiễu | P(tối ưu) có nhiễu |
-|---|---|---|---|---|---|---|
-| 8 | 1 | 0,431 | 0,483 | 0,052 ± 0,004 | 3,36% | 3,02% |
-| 8 | 2 | 0,352 | 0,480 | 0,128 ± 0,007 | 5,31% | 4,04% |
-| 8 | 3 | 0,292 | 0,501 | 0,210 ± 0,009 | 5,46% | 3,62% |
-| 10 | 1 | 0,478 | 0,544 | 0,066 ± 0,006 | 0,88% | 0,76% |
-| 10 | 2 | 0,371 | 0,536 | 0,165 ± 0,010 | 1,43% | 0,96% |
-| 10 | 3 | 0,482 | 0,683 | 0,200 ± 0,012 | 1,26% | 0,72% |
+**Cách làm.** Góc được tối ưu không nhiễu rồi chạy trên mạch Qiskit Aer với nhiễu depolarizing ở hai mức:
+- *kingston*: trung vị lỗi cổng của chip IBM Kingston (Heron r2). Khoảng 0,09% cho cổng 1 qubit và 0,49% cho mỗi RZZ.
+- *literature*: 0,1% cho cổng 1 qubit, 1% cho cổng 2 qubit (arXiv:2204.00738). Mức nhiễu này cao hơn mức *kingston*, dùng để đánh giá trường hợp nhiễu lớn.
 
-Nhiễu làm gap tăng ở cả 20/20 mặt bằng tại mọi ô, và mức tăng ở p=3 lớn hơn p=1 ở 20/20 mặt bằng (Wilcoxon p ≈ 2e-6). Nhiễu xóa lợi ích của p: ở N=8, không nhiễu thì p=3 tốt hơn p=1 (Wilcoxon p = 0,002), có nhiễu thì không còn khác biệt (p = 0,62); ở N=10, có nhiễu thì p=3 xấu hơn p=1 (16/20 mặt bằng, p = 0,015). Biến thể tối ưu lại (một lần, từ góc cũ, tối đa 100 vòng) chỉ chạy trên 5 mặt bằng đầu, giảm gap tối đa 0,015 so với giữ góc trên cùng 5 mặt bằng đó; chưa loại trừ được khả năng tối ưu từ đầu dưới nhiễu cho kết quả tốt hơn. Mỗi RZZ được tính là một cổng 2 qubit.
+Gap G:
 
-**Exp E và E2, ngân sách tối ưu** (N=10, 12; 20 mặt bằng; `results/exp_e_budget_table.md`, `results/exp_e2_depth_table.md`). Gap theo p ở cùng ngân sách:
+| N | p | Số cổng RZZ | Không nhiễu | kingston | literature |
+|---|---|---|---|---|---|
+| 8 | 1 | 28 | 0,301 | 0,334 | 0,366 |
+| 8 | 2 | 56 | 0,211 | 0,292 | 0,365 |
+| 8 | 3 | 84 | 0,149 | 0,284 | 0,400 |
+| 10 | 1 | 45 | 0,362 | 0,402 | 0,440 |
+| 10 | 2 | 90 | 0,264 | 0,361 | 0,446 |
+| 10 | 3 | 135 | 0,234 | 0,387 | 0,513 |
 
-| N | Ngân sách | p=1 | p=2 | p=3 | p=3 so với p=1: tốt hơn/xấu hơn, Wilcoxon p | p=3 so với p=2: tốt hơn/xấu hơn, Wilcoxon p |
-|---|---|---|---|---|---|---|
-| 10 | 5 khởi tạo, maxiter 100 | 0,382 | 0,395 | 0,453 | 10/10, 0,15 | 8/12, 0,17 |
-| 10 | 20 khởi tạo, maxiter 300 | 0,342 | 0,252 | 0,244 | 19/1, 1,3e-4 | 12/8, 0,52 |
-| 12 | 5 khởi tạo, maxiter 100 | 0,464 | 0,487 | 0,459 | 12/8, 0,90 | 11/9, 0,55 |
-| 12 | 20 khởi tạo, maxiter 300 | 0,362 | 0,300 | 0,284 | 17/3, 0,0017 | 11/9, 0,41 |
+- Mạch càng sâu thì càng nhiều cổng nên nhiễu càng làm tăng gap.
+- Với mức *literature*, p=3 cho gap lớn nhất. Với mức *kingston* ở N=10, p=2 tốt nhất.
+- Đo 4000 lần trên mạch nhiễu cho gap gần như trùng với giá trị chính xác (cột `*_shots` trong `summary.csv`).
 
-Với 20 khởi tạo, p=2 tốt hơn p=1 ở mọi mức maxiter (18–19/20 mặt bằng, Wilcoxon p ≤ 0,003; `exp_e2_p2_vs_p1` trong `checks.json`), còn với 5 khởi tạo thì trung bình chưa khác biệt (p ≥ 0,22). p=3 và p=2 chưa phân biệt được (ngoại lệ: N=12, maxiter 1000, p=3 tốt hơn p=2 ở 16/20 mặt bằng, p=0,007). Các giá trị p chưa hiệu chỉnh đa so sánh.
+### KB5. COBYLA so với SPSA (N = 10, p = 2)
+Hình: `results/scenario5_optimizers/convergence.png`, `results/scenario5_optimizers/final_gap_vs_shots.png`
 
-**Exp F, độ nhạy** (α ∈ {2,5; 3,0; 3,7}, shadowing 0/4 dB; 6 cấu hình × 4 N × 20 mặt bằng, ngân sách như Exp A; `results/fig6_sensitivity.png`, `exp_f_derived` trong `checks.json`). Hai kết luận giữ nguyên trên mọi cấu hình. ⟨H_C⟩ của QAOA p=3 kém hơn chi phí Greedy ở 478/480 trường hợp và kém hơn SA ở 480/480. Gap giảm từ p=1 sang p=3 ở 22/24 ô, nhưng chỉ 7 ô giảm quá 2 sai số chuẩn, trong đó 5 ô là N=6. α lớn hơn cho gap thấp hơn: trung bình gap p=3 là 0,41 / 0,37 / 0,28 cho α = 2,5 / 3,0 / 3,7 khi không có shadowing.
+**Cách làm.** 20 mặt bằng × 10 điểm khởi tạo. Hai bộ tối ưu bắt đầu từ cùng góc và có cùng ngân sách 200 lần đánh giá mạch. Góc cuối được chấm bằng kỳ vọng chính xác.
 
-## Lưu ý khi viết báo cáo (quan trọng)
-1. **Chỉ số "best of 2048 mẫu" không phân biệt được các thuật toán ở N ≤ 12.** 2048 mẫu ngẫu nhiên đã phủ gần một nửa không gian 4096 cấu hình, nên Random best-of-2048 cũng đạt ≈ 1,0 (cột "Random (best of 2048)" trong `summary.csv`). Dùng G của ⟨H_C⟩ và xác suất đo trúng nghiệm tối ưu làm chỉ số chính, và nêu rõ điều này.
-2. **QAOA không thắng baseline cổ điển** ở quy mô này: gap của Greedy là 0,027–0,033, của SA là 0,000–0,023, trong khi ⟨H_C⟩ của QAOA có gap 0,18–0,54. Greedy mất khoảng 0,1 ms, SA 18–27 ms, QAOA mô phỏng 0,28–1,09 s mỗi mặt bằng. Kết luận này giữ nguyên qua Exp F. ⟨H_C⟩ là kỳ vọng trên cả phân bố còn Greedy và SA là một nghiệm cụ thể, nên cần nêu rõ khi so sánh. Đây là kết quả trung thực, phù hợp với phần "tính khả thi và giới hạn" của đề tài.
-3. Với 100 vòng lặp và 5 khởi tạo, tăng p từ 1 lên 3 cải thiện rõ ở N nhỏ (N=6: gap 0,29 → 0,18), còn ở N=10–12 đường cong gần như phẳng. Exp E và E2 cho thấy nguyên nhân có phần do tối ưu chưa đủ: với 20 khởi tạo và maxiter 300, p=2 và p=3 tốt hơn rõ so với p=1, nhưng p=3 và p=2 chưa phân biệt được. Không viết "p càng lớn càng tốt"; kết luận chỉ nói cho N=10, 12 và không nhiễu. Exp D cho thấy dưới nhiễu, lợi ích của p mất đi, và ở N=10 thì p=3 xấu hơn p=1.
-4. Hình hội tụ (fig4) tính trên trung bình mọi khởi tạo; bảng Exp A lấy khởi tạo tốt nhất trong 5, nên hai con số gap không trùng nhau. Đường liền trong fig4 là min của năng lượng **chính xác** trên mọi điểm đã đánh giá, với SPSA gồm cả các điểm nhiễu loạn x ± c_k·Δ. Thuật toán không trả về các điểm đó và không biết giá trị này khi chỉ có shot, nên không dùng đường này để kết luận (ở đó SPSA 0,59 trông tốt hơn COBYLA 0,62, ngược với điểm trả về). Đường chấm là điểm đang đánh giá, không phải điểm lặp.
-5. Kết quả chính là mô phỏng không nhiễu; mô hình nhiễu depolarizing chỉ có ở Exp D, là nhiễu giả định, chưa phải phần cứng thật. α = 3,0 và sàn 60×40 m là giả định của bản này; độ nhạy theo α và shadowing xem Exp F.
-6. **Số ở ngân sách 5 khởi tạo, 100 vòng nhạy với seed.** Cùng mặt bằng, cùng giao thức, chỉ khác điểm khởi tạo, gap trung bình lệch nhau 0,04–0,14 (`seed_sensitivity` trong `checks.json`; lớn nhất ở N=10, p=2: 0,510 ở Exp A, 0,395 ở Exp E2, 0,371 ở Exp D). Chênh lệch giữa các p trong bảng kết quả chính có cùng cỡ, nên không đọc xu hướng từ một ô riêng lẻ của bảng đó, và không so từng con số với bài báo khác.
+Gap trung bình tại điểm bộ tối ưu trả về:
+
+| Số lần đo mỗi lần đánh giá | COBYLA | SPSA | Mặt bằng COBYLA tốt hơn / SPSA tốt hơn | Wilcoxon p-value |
+|---|---|---|---|---|
+| 100 | 0,783 | 0,806 | 12 / 8 | 0,50 |
+| 1024 | 0,733 | 0,809 | 14 / 6 | 0,08 |
+| 4000 | 0,714 | 0,806 | 16 / 4 | 0,0007 |
+| Chính xác | 0,599 | 0,802 | 19 / 1 | 4e-6 |
+
+- Ở mọi mức số lần đo, gap trung bình của COBYLA không lớn hơn của SPSA. Chênh lệch giữa hai bộ tối ưu giảm dần khi số lần đo giảm, tức khi hàm mục tiêu nhiễu hơn.
+- Khi có nhiễu đo, COBYLA dừng sớm sau khoảng 40 lần đánh giá; SPSA dùng hết 200.
+- Gap ở đây cao hơn KB2 vì mỗi lần chạy chỉ có một khởi tạo và 200 lần đánh giá, thay vì lấy khởi tạo tốt nhất trong 20.
+
+### KB6. Môi trường truyền sóng (N = 10)
+Hình: `results/scenario6_environment/gap_by_environment.png`
+
+**Cách làm.** Ba môi trường trong nhà theo ITU-R P.1238-3, mỗi môi trường chạy cả có và không có shadowing:
+
+| Môi trường | α | Shadowing |
+|---|---|---|
+| Thương mại | 2,2 | 10 dB |
+| Nhà ở | 2,8 | 8 dB |
+| Văn phòng | 3,0 | 10 dB |
+
+Gap G của QAOA p=3:
+
+| Môi trường | Không shadowing | Có shadowing |
+|---|---|---|
+| Thương mại | 0,231 | 0,205 |
+| Nhà ở | 0,245 | 0,202 |
+| Văn phòng | 0,234 | 0,194 |
+
+- Gap của Greedy và SA ở mọi cấu hình là 0,008–0,049.
+- Thứ hạng các phương pháp không đổi theo môi trường (`qaoa_vs_classical.csv`). Gap của QAOA p=3 lớn hơn Greedy ở 120/120 trường hợp và lớn hơn SA ở 119/120 trường hợp.
+
+## 6. So sánh QAOA với các thuật toán cổ điển
+
+Số liệu: KB3, N = 6–12, 80 mặt bằng; so sánh ⟨H_C⟩ của QAOA p=3 với nghiệm của từng thuật toán.
+
+| QAOA p=3 so với | Kết quả |
+|---|---|
+| Chia ngẫu nhiên | Tốt hơn ở 80/80 mặt bằng (ratio 0,889–0,955 so với 0,566–0,596) |
+| Greedy | Kém hơn ở 80/80 mặt bằng |
+| Simulated Annealing | Kém hơn ở 79/80 mặt bằng. Ngoại lệ duy nhất (N = 8, mặt bằng 6) là trường hợp SA hội tụ về nghiệm cục bộ (gap 0,29) |
+
+Kết luận:
+- QAOA cho kết quả tốt hơn mức tham chiếu chia ngẫu nhiên, nhưng không vượt được Greedy và SA ở quy mô này.
+- Thời gian chạy của QAOA cũng lớn hơn nhiều. Ở ngân sách của Exp A, mô phỏng QAOA mất 0,3–1,1 s mỗi mặt bằng, trong khi Greedy mất khoảng 0,1 ms và SA 18–27 ms (cột `runtime_s` trong `results/summary.csv`).
+- Ở N ≤ 12, duyệt cạn vẫn khả thi. Kết quả không cho thấy lợi thế của QAOA. Việc đánh giá khả năng mở rộng cần N lớn hơn hoặc thực nghiệm trên phần cứng lượng tử thật.
+
+## 7. Thí nghiệm ban đầu Exp A–F
+
+Đây là các thí nghiệm đầu tiên, dùng ngân sách tối ưu nhỏ hơn: 5 khởi tạo, COBYLA tối đa 100 vòng (riêng Exp E, E2 thử nhiều mức ngân sách). Sáu kịch bản ở mục 5 lặp lại các câu hỏi này với ngân sách lớn hơn. Vì vậy số liệu hai phần khác nhau (ví dụ gap của QAOA thấp hơn ở các kịch bản), nhưng kết luận định tính giống nhau.
+
+| Thí nghiệm | Nội dung | Kết quả trong `results/` | Kịch bản tương ứng |
+|---|---|---|---|
+| Exp A | Chất lượng theo N và p; so với Random, Greedy, SA | `fig2`, `fig3`, `fig7`, `summary.csv`, `exp_a_ratio_table.md` | KB1, KB2, KB3 |
+| Exp B | Hội tụ COBYLA và SPSA (N=10, p=2), lưu toàn bộ quá trình tối ưu | `fig4`, `exp_b_traces.json` | KB5 |
+| Exp C | Minh họa một mặt bằng, đồ thị nhiễu và cách chia kênh | `fig1` | |
+| Exp D | Nhiễu depolarizing (0,1% / 1%) | `fig5`, `exp_d_*` | KB4 |
+| Exp E, E2 | Ảnh hưởng của ngân sách tối ưu (5 hoặc 20 khởi tạo; 100–1000 vòng) | `exp_e_*`, `exp_e2_*` | KB2 |
+| Exp F | Độ nhạy theo α ∈ {2,5; 3,0; 3,7} và shadowing 0/4 dB | `fig6`, `exp_f_*` | KB6 |
+
+Ghi chú về kết quả Exp A–F:
+- `fig7_ratio.png` vẽ từ số liệu Exp A. Bảng ratio ở mục 5 là bản ngân sách lớn (KB2, KB3).
+- `summary.csv` có cột "best of 2048 mẫu", nhưng chỉ số này **không dùng để so sánh thuật toán**. Ở N ≤ 12, với 2048 mẫu ngẫu nhiên thì xác suất lấy được nghiệm tối ưu đã rất cao, nên phương pháp chia ngẫu nhiên cũng đạt ratio ≈ 1.
+
+## 8. Kiểm tra tính đúng
+
+- **Bộ mô phỏng NumPy khớp Qiskit:** ⟨H_C⟩ sai lệch tối đa 2,8e-14 (`tests/test_qaoa_qiskit.py`). Bộ mô phỏng cũng khớp phép nhân ma trận unitary đầy đủ (`expm`) ở N = 4, sai lệch khoảng 1e-16.
+- **Giá trị kiểm tra đã biết:** với γ = β = 0 thì ⟨H_C⟩ = W/2. Mỗi mặt bằng có đúng 2 nghiệm tối ưu, vì đổi tên hai kênh cho cùng một cách chia.
+- **Đồ thị networkx:** trọng số trùng từng bit với công thức trực tiếp. Giá trị cut do networkx tính bằng W − C (`tests/test_graph.py`).
+- **Tái lập:** mọi seed được ghi trong `config.txt` của từng kịch bản.
+
+## 9. Hạn chế
+
+- **Mô hình nhiễu sóng đơn giản:** chỉ phụ thuộc khoảng cách, cộng shadowing ở KB6. Chưa tính tường, nhiều tầng hay tải người dùng. Vị trí AP là ngẫu nhiên, không theo thiết kế mạng thực tế.
+- **Mới mô phỏng:** chưa chạy trên máy lượng tử thật. Nhiễu ở KB4 là mô hình depolarizing, chưa gồm lỗi đo hay giới hạn kết nối giữa các qubit của chip.
+- **Quy mô nhỏ:** N ≤ 12 để duyệt cạn được, nên chưa đánh giá được khả năng mở rộng.
+- **Kiểm định thống kê:** p-value Wilcoxon chưa hiệu chỉnh cho nhiều phép so sánh.

@@ -1,0 +1,13 @@
+N = 10
+p = [1, 2, 3]
+floor plans = 20
+Commercial: alpha = 2.2, sigma = 0 or 10 dB
+Residential: alpha = 2.8, sigma = 0 or 8 dB
+Office: alpha = 3.0, sigma = 0 or 10 dB
+source of alpha and sigma: ITU-R P.1238-3, Tables 2 and 4, 1.8-2 GHz
+floor-plan seed = 1000*N + inst (same positions in every environment)
+QAOA seed = [2, N, inst, p], SA seed = [3, N, inst] (same as scenario 3)
+COBYLA: maxiter = 1000, rhobeg = 0.5, exact expectation
+restarts = 20
+SA: 2000 steps, T 1.0 -> 0.01
+python = 3.12.0rc3, numpy = 2.5.4

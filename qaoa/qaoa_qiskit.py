@@ -67,7 +67,7 @@ class NoisyQAOA:
         from qiskit import transpile
         from qiskit_aer import AerSimulator
         from qiskit_aer.library import save_probabilities
-        from core import cost_vector
+        from qaoa.core import cost_vector
         self.w, self.p = np.asarray(w), p
         self.costs = cost_vector(self.w)
         self.sim = AerSimulator(method="density_matrix", noise_model=depolarizing_noise_model(p1, p2))

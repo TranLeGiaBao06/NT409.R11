@@ -41,7 +41,7 @@ python experiments/scenario5_optimizers.py   # KB5: COBYLA so với SPSA, theo s
 python experiments/scenario6_environment.py  # KB6: độ nhạy theo môi trường truyền sóng
 ```
 - Kết quả của mỗi kịch bản được lưu trong thư mục tương ứng, từ `results/scenario1_methods/` đến `results/scenario6_environment/`, gồm: `config.txt` (tham số và seed), `summary.csv` (giá trị trung bình), `per_floor_plan.csv` (kết quả từng mặt bằng) và các hình `.png`.
-- KB3 mở rộng chỉ tính $N = 14, 16$ và đọc kết quả $N = 6$–$12$ từ `results/scenario3_size/`, nên cần chạy KB3 trước. Kết quả lưu ở `results/scenario3_size_extended/`. Lần chạy này mất nhiều thời gian; có thể dừng bằng Ctrl+C và chạy lại cùng lệnh để tiếp tục từ phần đã xong.
+- KB3 mở rộng chỉ tính $N = 14, 16$ và đọc kết quả $N = 6 – 12$ từ `results/scenario3_size/`, nên cần chạy KB3 trước. Kết quả lưu ở `results/scenario3_size_extended/`. Lần chạy này mất nhiều thời gian; có thể dừng bằng Ctrl+C và chạy lại cùng lệnh để tiếp tục từ phần đã xong.
 - Lần chạy đầy đủ sẽ thay thế kết quả hiện có trong thư mục đó.
 - Tùy chọn `--quick` (KB2–KB6) chạy cấu hình rút gọn với ít mặt bằng hơn và lưu vào thư mục riêng.
 - Tùy chọn `--plot-only` (KB4–KB6) vẽ lại hình từ dữ liệu đã lưu, không mô phỏng lại.

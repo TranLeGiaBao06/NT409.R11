@@ -1,0 +1,11 @@
+computed here: N = [14, 16]
+read from scenario3_size: N = [6, 8, 10, 12]
+p = [1, 2, 3]
+floor plans = 20 per N
+floor-plan seed = 1000*N + inst
+QAOA seed = [2, N, inst, p], SA seed = [3, N, inst] (same rule as scenario 3)
+alpha = 3.0, shadowing = 0.0 dB
+COBYLA: maxiter = 1000, rhobeg = 0.5, exact expectation
+restarts = 20
+SA: 2000 steps, T 1.0 -> 0.01
+python = 3.12.0rc3, numpy = 2.5.4

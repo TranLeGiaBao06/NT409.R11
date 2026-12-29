@@ -96,11 +96,11 @@ def plot(rows, path, n_plans):
 
     left.set_ylim(bottom=0)
     left.set_ylabel("Optimality gap (0 = optimal, 1 = random)")
-    left.set_title("Gap: lower is better", loc="left", fontsize=10.5)
+    left.set_title("Optimality gap", loc="left", fontsize=10.5)
     right.set_yscale("log")
     right.yaxis.set_major_formatter(lambda v, _: f"{v:g}%")
     right.set_ylabel("Probability of an optimal assignment (log scale)")
-    right.set_title("P_opt: higher is better", loc="left", fontsize=10.5)
+    right.set_title("P_opt", loc="left", fontsize=10.5)
     for ax in (left, right):
         ax.set_xticks(N_LIST)
         ax.set_xlim(N_LIST[0] - 0.6, N_LIST[-1] + 0.6)

@@ -119,7 +119,7 @@ def plot(rows, path):
         ax.set_axisbelow(True)
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.tick_params(length=0)
-    axes[0].set_ylabel("Optimality gap (lower is better)")
+    axes[0].set_ylabel("Optimality gap")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, ncol=4, fontsize=9.5, loc="lower center", bbox_to_anchor=(0.5, 0))
     fig.suptitle("Scenario 6. Sensitivity to the radio environment", x=0.01, ha="left", fontsize=12,

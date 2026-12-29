@@ -130,7 +130,7 @@ def plot_convergence(curves, path, n_plans, starts):
         ax.set_ylim(bottom=0)
         ax.set_xlim(0, BUDGET)
         clean(ax)
-    axes[0].set_ylabel("Optimality gap (lower is better)")
+    axes[0].set_ylabel("Optimality gap")
     axes[-1].legend(frameon=False, loc="lower left")
     fig.suptitle("Scenario 5. Convergence of COBYLA and SPSA", x=0.01, ha="left", fontsize=12, fontweight="bold")
     fig.text(0.01, 0.895, f"Exact gap of the current angles, mean of {n_plans} floor plans x {starts} "
@@ -157,7 +157,7 @@ def plot_final(rows, path, n_plans, starts):
         ax.set_title(title, loc="left", fontsize=10.5)
         ax.set_ylim(bottom=0)
         clean(ax)
-    axes[0].set_ylabel("Final optimality gap (lower is better)")
+    axes[0].set_ylabel("Final optimality gap")
     axes[1].legend(frameon=False, loc="lower left")
     fig.suptitle("Scenario 5. Final gap against the number of shots", x=0.01, ha="left", fontsize=12,
                  fontweight="bold")

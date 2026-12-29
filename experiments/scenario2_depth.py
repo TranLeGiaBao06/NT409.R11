@@ -72,8 +72,8 @@ def write_csv(path, rows):
 
 def plot(rows, path, n_plans):
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.4), dpi=200)
-    panels = [("gap", 1, "Optimality gap (0 = optimal, 1 = random)", "Gap: lower is better"),
-              ("p_opt", 100, "Probability of an optimal assignment (%)", "P_opt: higher is better")]
+    panels = [("gap", 1, "Optimality gap (0 = optimal, 1 = random)", "Optimality gap"),
+              ("p_opt", 100, "Probability of an optimal assignment (%)", "P_opt")]
     for ax, (key, scale, ylabel, title) in zip(axes, panels):
         for k, n in enumerate(N_LIST):
             x = np.array(P_LIST) + (k - 0.5) * 0.06          # small shift so the error bars do not overlap

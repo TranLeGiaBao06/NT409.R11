@@ -131,7 +131,7 @@ def write_csv(path, rows):
 
 def plot(rows, path, n_plans):
     fig, axes = plt.subplots(2, len(N_LIST), figsize=(10.4, 7.6), dpi=200)
-    panels = [("gap", 1, "Optimality gap (lower is better)"), ("p_opt", 100, "P_opt (higher is better)")]
+    panels = [("gap", 1, "Optimality gap"), ("p_opt", 100, "P_opt")]
     x = np.array(P_LIST, dtype=float)
     gap_top = max(column(rows, n, p, f"gap_{c}").mean() + column(rows, n, p, f"gap_{c}").std(ddof=1)
                   for n in N_LIST for p in P_LIST for c in STYLE)
